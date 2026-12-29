@@ -9,7 +9,7 @@
 		"org-chart"
 	],
 	"license": "MIT",
-	"repository": "github:dean-yates/executive-hub",
+	"repository": "github:dean-yates/pi-roam-executive-hub",
 	"type": "module",
 	"exports": {
 		"./contract": "./contract.ts"

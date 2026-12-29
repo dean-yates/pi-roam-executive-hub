@@ -57,14 +57,14 @@ repository.
 Requires Pi Roam 1.12.0 or newer.
 
 ```sh
-pi-roam plugin install git:github.com/dean-yates/executive-hub
+pi-roam plugin install git:github.com/dean-yates/pi-roam-executive-hub
 ```
 
 From a checkout instead:
 
 ```sh
-git clone https://github.com/dean-yates/executive-hub
-cd executive-hub
+git clone https://github.com/dean-yates/pi-roam-executive-hub
+cd pi-roam-executive-hub
 npm install --ignore-scripts
 pi-roam plugin install .
 ```
