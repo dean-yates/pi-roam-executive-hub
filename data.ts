@@ -801,8 +801,11 @@ export function parseHubData(raw: string): HubData {
 	if (!isRecord(record.briefing) || typeof record.briefing.text !== "string") {
 		throw new Error("The hub's document is missing the briefing.");
 	}
-	checkCollection("department", record.departments as unknown[], (item) =>
-		hasStrings(item, ["id", "name", "leadId", "patternName"]),
+	checkCollection(
+		"department",
+		record.departments as unknown[],
+		(item) =>
+			hasStrings(item, ["id", "name", "leadId", "patternName"]) && PATTERN_KINDS.includes(String(item.patternKind)),
 	);
 	checkCollection("team", record.teams as unknown[], (item) => hasStrings(item, ["id", "departmentId", "name"]));
 	checkCollection(
@@ -830,10 +833,7 @@ export function parseHubData(raw: string): HubData {
 	checkCollection(
 		"message",
 		record.messages as unknown[],
-		(item) =>
-			hasStrings(item, ["id", "from"]) &&
-			Array.isArray(item.blocks) &&
-			item.blocks.every((block) => isRecord(block) && typeof block.kind === "string"),
+		(item) => hasStrings(item, ["id", "from"]) && Array.isArray(item.blocks) && item.blocks.every(readableBlock),
 	);
 	checkCollection(
 		"decision",
@@ -855,6 +855,18 @@ const WORK_STATUSES: readonly string[] = ["backlog", "proposed", "progress", "re
 const WORK_TYPES: readonly string[] = ["feature", "bug", "fix"];
 const DECISION_STATUSES: readonly string[] = ["pending", "approved", "declined"];
 const INBOX_KINDS: readonly string[] = ["approval", "update"];
+const PATTERN_KINDS: readonly string[] = ["council", "maker-checker", "pipeline", "orchestrator-worker"];
+
+/** One message block: each kind has its own fields, checked here so rendering cannot throw on it. */
+function readableBlock(block: unknown): boolean {
+	if (!isRecord(block)) return false;
+	if (block.kind === "p" || block.kind === "next") return typeof block.text === "string";
+	if (block.kind === "rec") return typeof block.label === "string" && typeof block.text === "string";
+	if (block.kind === "bullets") {
+		return Array.isArray(block.items) && block.items.every((line) => typeof line === "string");
+	}
+	return false;
+}
 
 function isRecord(value: unknown): value is Record<string, unknown> {
 	return typeof value === "object" && value !== null && !Array.isArray(value);

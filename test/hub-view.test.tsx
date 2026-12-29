@@ -121,6 +121,13 @@ it("keeps Ask Sage closed on a phone until asked, as a dialog that Escape closes
 			"focus moves into the dialog",
 		),
 	);
+	const dialog = document.querySelector<HTMLElement>('[role="dialog"][aria-label="Ask Sage"]');
+	const close = dialog?.querySelector<HTMLElement>('button[aria-label="Close Ask Sage"]');
+	if (!dialog || !close) throw new Error("the dialog has its Close control");
+	assert.ok(
+		close.getBoundingClientRect().right <= dialog.getBoundingClientRect().right - 48,
+		"the Close control keeps clear of Pi's corner button",
+	);
 	await page.user.keyboard("{Escape}");
 	await waitFor(() =>
 		assert.equal(document.querySelector('[role="dialog"][aria-label="Ask Sage"]'), null, "Escape closes it"),

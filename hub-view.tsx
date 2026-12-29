@@ -73,6 +73,7 @@ function HubLoaded({ held, data }: { readonly held: HubHeld; readonly data: HubD
 	const [resetting, setResetting] = useState(false);
 	const [actionError, setActionError] = useState<string | null>(null);
 	const dialogRef = useRef<HTMLDivElement | null>(null);
+	const mainRef = useRef<HTMLDivElement | null>(null);
 	const action = useAction(held);
 	const edit = held.can.edit;
 	const manage = held.can.manage;
@@ -82,7 +83,8 @@ function HubLoaded({ held, data }: { readonly held: HubHeld; readonly data: HubD
 	// Escape closes it and focus returns to the control that opened it.
 	useEffect(() => {
 		if (!sageOpen || !drawer) return;
-		const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+		const active = document.activeElement;
+		const previous = active instanceof HTMLElement && active !== document.body ? active : null;
 		const dialog = dialogRef.current;
 		const focusables = (): HTMLElement[] =>
 			dialog === null
@@ -119,9 +121,16 @@ function HubLoaded({ held, data }: { readonly held: HubHeld; readonly data: HubD
 		window.addEventListener("keydown", onKey);
 		return () => {
 			window.removeEventListener("keydown", onKey);
-			previous?.focus();
+			// WebKit does not focus a button on a pointer click, so fall back to the toggle itself.
+			(previous ?? document.querySelector<HTMLElement>("[data-ask-sage]"))?.focus();
 		};
 	}, [sageOpen, drawer]);
+
+	// A new screen (or a new work filter) starts at its top, not where the last one was left.
+	// biome-ignore lint/correctness/useExhaustiveDependencies: tab and workQuery are the triggers
+	useEffect(() => {
+		mainRef.current?.scrollTo(0, 0);
+	}, [tab, workQuery]);
 
 	const decide = async (id: string, outcome: "approved" | "declined") => {
 		if (edit === undefined || busy) return;
@@ -159,7 +168,8 @@ function HubLoaded({ held, data }: { readonly held: HubHeld; readonly data: HubD
 		<div className={styles.page} data-executive-hub data-hub-tab={tab}>
 			<TopBar tab={tab} onTab={goTab} sageOpen={sageOpen} onToggleSage={() => setSageOpen((open) => !open)} />
 			<div className={styles.shell}>
-				<div className={styles.main}>
+				{/* biome-ignore lint/a11y/noNoninteractiveTabindex: a scrollable pane must be reachable by keyboard */}
+				<section className={styles.main} ref={mainRef} tabIndex={0} aria-label="Hub content">
 					{actionError !== null && (
 						<div className={styles.errorLine} role="alert">
 							{actionError}
@@ -191,7 +201,7 @@ function HubLoaded({ held, data }: { readonly held: HubHeld; readonly data: HubD
 						<OrganisationScreen data={data} onTab={goTab} onAssignments={(name) => openWork(name)} />
 					)}
 					{tab === "inbox" && <InboxScreen data={data} onTab={goTab} onWorkId={openWorkId} />}
-				</div>
+				</section>
 				{sageOpen && (
 					<>
 						{drawer && (
