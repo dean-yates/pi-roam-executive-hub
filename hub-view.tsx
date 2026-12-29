@@ -2,8 +2,8 @@
 // Everything is read from the hub's one JSON document; deciding a decision writes through the
 // kind's own method, so the value follows on every open page. The document is parsed in an outer
 // component so a malformed value shows a message instead of throwing in render.
-import { type ThingViewProps, useAction, useNarrowViewport } from "@earendil-works/pi-roam/v1/web";
-import { useEffect, useMemo, useState } from "react";
+import { type ThingViewProps, useAction } from "@earendil-works/pi-roam/v1/web";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { HubKind } from "./contract.ts";
 import { type HubData, parseHubData } from "./data.ts";
 import { DecisionsScreen } from "./decisions.tsx";
@@ -22,6 +22,20 @@ export const HUB_READ = ["data"] as const;
 
 type HubHeld = ThingViewProps<typeof HubKind, typeof HUB_READ>["held"];
 
+/** Matches the stylesheet's Ask Sage drawer breakpoint (max-width: 1080px). */
+function useDrawerLayout(): boolean {
+	const query = "(max-width: 1080px)";
+	const [drawer, setDrawer] = useState(() => typeof window !== "undefined" && window.matchMedia(query).matches);
+	useEffect(() => {
+		const media = window.matchMedia(query);
+		const onChange = () => setDrawer(media.matches);
+		onChange();
+		media.addEventListener("change", onChange);
+		return () => media.removeEventListener("change", onChange);
+	}, []);
+	return drawer;
+}
+
 export function HubScreen({ held }: { readonly held: HubHeld }) {
 	const parsed = useMemo((): { readonly data: HubData } | { readonly problem: string } => {
 		try {
@@ -37,7 +51,12 @@ export function HubScreen({ held }: { readonly held: HubHeld }) {
 				<div className={styles.problem} role="alert">
 					<div className={styles.eyebrow}>EXECUTIVE HUB</div>
 					<p>{parsed.problem}</p>
-					<p className={styles.mutedSmall}>Reset the demo data from Things, or remove and reinstall the plugin.</p>
+					<p className={styles.mutedSmall}>Remove and reinstall the plugin to restore the demo seed.</p>
+					<p>
+						<a className={styles.problemLink} href="/">
+							Back to Pi home
+						</a>
+					</p>
 				</div>
 			</div>
 		);
@@ -46,27 +65,63 @@ export function HubScreen({ held }: { readonly held: HubHeld }) {
 }
 
 function HubLoaded({ held, data }: { readonly held: HubHeld; readonly data: HubData }) {
-	const narrow = useNarrowViewport();
+	const drawer = useDrawerLayout();
 	const [tab, setTab] = useState<HubTab>("overview");
 	const [workQuery, setWorkQuery] = useState("");
-	const [sageOpen, setSageOpen] = useState(!narrow);
+	const [sageOpen, setSageOpen] = useState(!drawer);
 	const [pendingDecision, setPendingDecision] = useState<string | null>(null);
 	const [resetting, setResetting] = useState(false);
 	const [actionError, setActionError] = useState<string | null>(null);
+	const dialogRef = useRef<HTMLDivElement | null>(null);
 	const action = useAction(held);
 	const edit = held.can.edit;
 	const manage = held.can.manage;
 	const busy = pendingDecision !== null || resetting;
 
-	// The Ask Sage pane becomes a drawer on narrow screens; Escape closes it.
+	// At the drawer breakpoint Ask Sage is modal: focus moves into it, Tab stays inside it,
+	// Escape closes it and focus returns to the control that opened it.
 	useEffect(() => {
-		if (!sageOpen || !narrow) return;
+		if (!sageOpen || !drawer) return;
+		const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+		const dialog = dialogRef.current;
+		const focusables = (): HTMLElement[] =>
+			dialog === null
+				? []
+				: [
+						...dialog.querySelectorAll<HTMLElement>(
+							"a[href], button:not([disabled]), input:not([disabled]), select, textarea, [tabindex]:not([tabindex='-1'])",
+						),
+					].filter((element) => element.getClientRects().length > 0);
+		(focusables()[0] ?? dialog)?.focus();
 		const onKey = (event: KeyboardEvent) => {
-			if (event.key === "Escape") setSageOpen(false);
+			if (event.key === "Escape") {
+				setSageOpen(false);
+				return;
+			}
+			if (event.key !== "Tab") return;
+			const items = focusables();
+			const first = items[0];
+			const last = items[items.length - 1];
+			if (first === undefined || last === undefined) {
+				event.preventDefault();
+				dialog?.focus();
+				return;
+			}
+			const active = document.activeElement;
+			if (event.shiftKey && (active === first || active === dialog)) {
+				event.preventDefault();
+				last.focus();
+			} else if (!event.shiftKey && active === last) {
+				event.preventDefault();
+				first.focus();
+			}
 		};
 		window.addEventListener("keydown", onKey);
-		return () => window.removeEventListener("keydown", onKey);
-	}, [sageOpen, narrow]);
+		return () => {
+			window.removeEventListener("keydown", onKey);
+			previous?.focus();
+		};
+	}, [sageOpen, drawer]);
 
 	const decide = async (id: string, outcome: "approved" | "declined") => {
 		if (edit === undefined || busy) return;
@@ -111,7 +166,7 @@ function HubLoaded({ held, data }: { readonly held: HubHeld; readonly data: HubD
 						</div>
 					)}
 					{tab === "overview" && <OverviewScreen data={data} onTab={goTab} onWorkId={openWorkId} />}
-					{tab === "work" && <WorkScreen data={data} onTab={goTab} initialQuery={workQuery} />}
+					{tab === "work" && <WorkScreen key={workQuery} data={data} onTab={goTab} initialQuery={workQuery} />}
 					{tab === "things" && (
 						<ThingsScreen
 							data={data}
@@ -139,17 +194,19 @@ function HubLoaded({ held, data }: { readonly held: HubHeld; readonly data: HubD
 				</div>
 				{sageOpen && (
 					<>
-						{narrow && (
+						{drawer && (
 							<button
 								type="button"
 								className={styles.sageScrim}
+								tabIndex={-1}
 								aria-label="Close Ask Sage"
 								onClick={() => setSageOpen(false)}
 							/>
 						)}
 						<SagePanel
 							data={data}
-							modal={narrow}
+							modal={drawer}
+							dialogRef={dialogRef}
 							onClose={() => setSageOpen(false)}
 							onApprovals={() => goTab("decisions")}
 						/>

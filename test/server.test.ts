@@ -126,4 +126,10 @@ it("reads a stored document only when its shape is right", () => {
 	assert.throws(() => parseHubData(JSON.stringify(missing)), /missing workItems/);
 	const noBriefing = { ...DEMO_HUB, briefing: null };
 	assert.throws(() => parseHubData(JSON.stringify(noBriefing)), /missing the briefing/);
+	const brokenEmployee = { ...DEMO_HUB, employees: [null] };
+	assert.throws(() => parseHubData(JSON.stringify(brokenEmployee)), /employee entry that is not readable/);
+	const brokenWork = { ...DEMO_HUB, workItems: [{ ...DEMO_HUB.workItems[0], status: "sideways" }] };
+	assert.throws(() => parseHubData(JSON.stringify(brokenWork)), /work item entry that is not readable/);
+	const stringAttention = { ...DEMO_HUB, attentionIds: ["121"] };
+	assert.throws(() => parseHubData(JSON.stringify(stringAttention)), /attentionIds are not numbers/);
 });

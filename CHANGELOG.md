@@ -17,8 +17,11 @@
 - `decide` (an `edit` tick for Editors) and `reset` (a separate `manage` tick for Admins) on the
   hub kind. A decision can only be decided while pending; unknown ids are refused. Reset asks
   once and restores the demo seed. A malformed document shows a message instead of throwing.
-- Ask Sage keeps its composer but says it is not connected when used; on narrow screens the pane
-  opens closed and, when open, is a dialog that Escape closes.
+- Ask Sage keeps its composer but says it is not connected when used; at 1080px and below the pane
+  opens closed and, when open, is a modal dialog (focus moves in and is trapped, Escape or the
+  scrim closes it, focus returns to the toggle).
+- The hub is its own scroll pane (Pi's whole-page frame does not scroll): the top bar stays put,
+  the main column scrolls, and the pane is padded clear of the window's titlebar area.
 - Covered by server and page tests: seed, read, decide, repeat/unknown refusals, reset, viewer
-  and editor permissions, tabs, filters, pattern steps, team search, directory, the phone drawer
-  and the full decision-and-reset cycle.
+  and editor permissions, tabs, filters, pattern steps, team search, directory, the phone and
+  tablet drawer widths, focus and Escape, and the full decision-and-reset cycle.

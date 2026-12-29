@@ -7,6 +7,7 @@ import { type AppProps, useThing, useThings } from "@earendil-works/pi-roam/v1/w
 import { useChrome } from "@earendil-works/pi-roam/v1/web/chrome";
 import type { ComponentProps } from "react";
 import { HubKind } from "./contract.ts";
+import { parseHubData } from "./data.ts";
 import styles from "./hub.module.css";
 import { HubScreen } from "./hub-view.tsx";
 
@@ -27,6 +28,18 @@ export function HubAppView(_props: AppProps<undefined>) {
 	if (hold.kind === "failed") return <AppProblem text={hold.error} />;
 	if (hold.kind === "unavailable") return <AppProblem text="This Executive Hub is not available to you." />;
 	if (hold.kind !== "ready") return null;
+	// Read the document before hiding Pi's chrome, so an unreadable one still gets the way home.
+	try {
+		parseHubData(hold.held.data.data);
+	} catch (error) {
+		return (
+			<AppProblem
+				text={`The Executive Hub document is not readable: ${
+					error instanceof Error ? error.message : "unknown problem"
+				} Reinstall the plugin to restore the demo seed.`}
+			/>
+		);
+	}
 	return <HubReady held={hold.held} />;
 }
 
@@ -41,11 +54,11 @@ function AppProblem({ text }: { readonly text: string }) {
 	useChrome(true);
 	return (
 		<output className={styles.appProblem}>
-			<div className={styles.eyebrow}>EXECUTIVE HUB</div>
-			<p>{text}</p>
-			<p>
+			<span className={styles.appEyebrow}>EXECUTIVE HUB</span>
+			<span className={styles.appText}>{text}</span>
+			<span className={styles.appLink}>
 				<a href="/">Back to Pi home</a>
-			</p>
+			</span>
 		</output>
 	);
 }

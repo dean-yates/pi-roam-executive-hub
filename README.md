@@ -100,6 +100,10 @@ and a link home instead of a blank page. **Back to Things** leaves the hub for t
 where the things rail lives. The same screen is also the thing's own view (`area: "page"`), so
 opening **Executive Hub** from Things draws it without Pi's title bar too.
 
+Pi gives a whole-page view (and a hidden-chrome app) no scroller, so the hub is its own pane: a
+column at the window's height, padded clear of the window's titlebar area, whose top bar stays
+put and whose main column scrolls. The Ask Sage pane scrolls its own messages above the composer.
+
 ## Develop
 
 ```sh

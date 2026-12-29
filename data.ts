@@ -795,9 +795,81 @@ export function parseHubData(raw: string): HubData {
 		throw new Error("The hub's document is missing the company details.");
 	}
 	if (!Array.isArray(record.attentionIds)) throw new Error("The hub's document is missing attentionIds.");
-	const briefing = record.briefing as Record<string, unknown> | null | undefined;
-	if (typeof briefing !== "object" || briefing === null || typeof briefing.text !== "string") {
+	if (!(record.attentionIds as unknown[]).every((id) => typeof id === "number")) {
+		throw new Error("The hub's attentionIds are not numbers.");
+	}
+	if (!isRecord(record.briefing) || typeof record.briefing.text !== "string") {
 		throw new Error("The hub's document is missing the briefing.");
 	}
+	checkCollection("department", record.departments as unknown[], (item) =>
+		hasStrings(item, ["id", "name", "leadId", "patternName"]),
+	);
+	checkCollection("team", record.teams as unknown[], (item) => hasStrings(item, ["id", "departmentId", "name"]));
+	checkCollection(
+		"employee",
+		record.employees as unknown[],
+		(item) =>
+			hasStrings(item, ["id", "name", "initials", "role", "departmentId"]) &&
+			(item.teamId === null || typeof item.teamId === "string") &&
+			HUB_STATUSES.includes(String(item.status)),
+	);
+	checkCollection("pattern member", record.patternMembers as unknown[], (item) =>
+		hasStrings(item, ["departmentId", "employeeId", "label"]),
+	);
+	checkCollection(
+		"work item",
+		record.workItems as unknown[],
+		(item) =>
+			typeof item.id === "number" &&
+			Number.isFinite(item.id) &&
+			WORK_TYPES.includes(String(item.type)) &&
+			WORK_STATUSES.includes(String(item.status)) &&
+			hasStrings(item, ["title", "assigneeId", "area", "description", "acceptance"]),
+	);
+	checkCollection("activity", record.activities as unknown[], (item) => hasStrings(item, ["time", "text"]));
+	checkCollection(
+		"message",
+		record.messages as unknown[],
+		(item) =>
+			hasStrings(item, ["id", "from"]) &&
+			Array.isArray(item.blocks) &&
+			item.blocks.every((block) => isRecord(block) && typeof block.kind === "string"),
+	);
+	checkCollection(
+		"decision",
+		record.decisions as unknown[],
+		(item) =>
+			hasStrings(item, ["id", "title", "ownerId", "date", "summary"]) &&
+			DECISION_STATUSES.includes(String(item.status)),
+	);
+	checkCollection(
+		"inbox item",
+		record.inbox as unknown[],
+		(item) => hasStrings(item, ["id", "fromId", "text", "time"]) && INBOX_KINDS.includes(String(item.kind)),
+	);
 	return value as HubData;
+}
+
+const HUB_STATUSES: readonly string[] = ["working", "review", "idle"];
+const WORK_STATUSES: readonly string[] = ["backlog", "proposed", "progress", "review", "done"];
+const WORK_TYPES: readonly string[] = ["feature", "bug", "fix"];
+const DECISION_STATUSES: readonly string[] = ["pending", "approved", "declined"];
+const INBOX_KINDS: readonly string[] = ["approval", "update"];
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+	return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function hasStrings(item: Record<string, unknown>, keys: readonly string[]): boolean {
+	return keys.every((key) => typeof item[key] === "string");
+}
+
+function checkCollection(
+	name: string,
+	items: readonly unknown[],
+	ok: (item: Record<string, unknown>) => boolean,
+): void {
+	if (!items.every((item) => isRecord(item) && ok(item))) {
+		throw new Error(`The hub's document has a ${name} entry that is not readable.`);
+	}
 }

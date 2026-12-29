@@ -115,9 +115,28 @@ it("keeps Ask Sage closed on a phone until asked, as a dialog that Escape closes
 	await waitFor(() =>
 		assert.ok(document.querySelector('[role="dialog"][aria-label="Ask Sage"]') !== null, "the drawer opens"),
 	);
+	await waitFor(() =>
+		assert.ok(
+			document.querySelector('[role="dialog"]')?.contains(document.activeElement) === true,
+			"focus moves into the dialog",
+		),
+	);
 	await page.user.keyboard("{Escape}");
 	await waitFor(() =>
 		assert.equal(document.querySelector('[role="dialog"][aria-label="Ask Sage"]'), null, "Escape closes it"),
+	);
+	assert.match(document.activeElement?.textContent ?? "", /Ask Sage/, "focus returns to the Ask Sage toggle");
+});
+
+it("treats widths up to 1080px as the drawer, like the stylesheet", async () => {
+	const page = await componentPage({ as: "admin", viewport: { width: 1000, height: 800, phone: false } });
+	const hub = await page.make(HubKind, { name: "Executive Hub" });
+	page.show(hub, HubView);
+	await page.screen.findByRole("heading", { name: "pi-roam-ing" });
+	assert.equal(document.querySelector('aside[aria-label="Ask Sage"]'), null, "the pane is a closed drawer at 1000px");
+	await page.user.click(page.screen.getByRole("button", { name: /Ask Sage/ }));
+	await waitFor(() =>
+		assert.ok(document.querySelector('[role="dialog"][aria-label="Ask Sage"]') !== null, "it opens as a dialog"),
 	);
 });
 

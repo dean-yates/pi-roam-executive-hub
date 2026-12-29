@@ -1,5 +1,6 @@
 // Ask Sage: the pane beside every screen. The two messages are the demo's record of #58; the
 // composer is deliberately not wired to a session, and says so when someone tries to send.
+import type { RefObject } from "react";
 import { useState } from "react";
 import type { HubData, HubMessage } from "./data.ts";
 import styles from "./hub.module.css";
@@ -10,12 +11,15 @@ export function SagePanel({
 	onClose,
 	onApprovals,
 	modal = false,
+	dialogRef,
 }: {
 	readonly data: HubData;
 	readonly onClose: () => void;
 	readonly onApprovals: () => void;
 	/** Narrow screens show the pane as a fixed drawer: announce it as a dialog. */
 	readonly modal?: boolean;
+	/** Attached to the dialog when it is modal, so focus can move into and stay inside it. */
+	readonly dialogRef?: RefObject<HTMLDivElement | null>;
 }) {
 	const [draft, setDraft] = useState("");
 	const [sent, setSent] = useState(false);
@@ -114,7 +118,14 @@ export function SagePanel({
 		</>
 	);
 	return modal ? (
-		<div className={styles.sagePanel} role="dialog" aria-modal="true" aria-label="Ask Sage">
+		<div
+			ref={dialogRef}
+			className={styles.sagePanel}
+			role="dialog"
+			aria-modal="true"
+			aria-label="Ask Sage"
+			tabIndex={-1}
+		>
 			{body}
 		</div>
 	) : (

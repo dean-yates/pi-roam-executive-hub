@@ -18,10 +18,23 @@
 	--sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", "Helvetica Neue", Arial, sans-serif;
 	--mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, monospace;
 
+	/* A whole-page view's main area does not scroll (Pi clips it), so the hub is its own pane:
+	   a column at the window's height, clear of the window's titlebar area, whose main column
+	   scrolls. In a browser the titlebar variables are absent, so the inset is 0. */
+	--page-top-inset: max(
+		var(--safe-area-inset-top, 0px),
+		calc(var(--titlebar-area-y, 0px) + var(--titlebar-area-height, 0px))
+	);
+
 	position: relative;
+	flex: 1;
+	min-height: 0;
 	display: flex;
 	flex-direction: column;
-	min-height: 100dvh;
+	overflow: hidden;
+	padding-top: var(--page-top-inset);
+	padding-right: var(--safe-area-inset-right, 0px);
+	padding-left: var(--safe-area-inset-left, 0px);
 	background: var(--bg);
 	color: var(--text);
 	font-family: var(--sans);
@@ -88,8 +101,7 @@
 /* ── top bar ─────────────────────────────────────────────────────────────── */
 
 .topBar {
-	position: sticky;
-	top: 0;
+	position: relative;
 	z-index: 40;
 	display: flex;
 	align-items: center;
@@ -209,14 +221,16 @@
 .shell {
 	display: flex;
 	flex: 1;
-	align-items: flex-start;
+	align-items: stretch;
 	min-height: 0;
 }
 
 .main {
 	flex: 1;
 	min-width: 0;
+	min-height: 0;
 	padding: 0 30px 40px;
+	overflow-y: auto;
 }
 
 .screenHead {
@@ -282,6 +296,10 @@
 	line-height: 1.55;
 }
 
+.problemLink {
+	color: var(--accent-2);
+}
+
 .appProblem {
 	display: block;
 	max-width: 620px;
@@ -296,8 +314,27 @@
 	line-height: 1.55;
 }
 
-.appProblem p {
+.appEyebrow {
+	display: block;
+	margin-bottom: 8px;
+	color: #f0a377;
+	font-family: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, monospace;
+	font-size: 9.5px;
+	letter-spacing: 0.12em;
+	text-transform: uppercase;
+}
+
+.appText {
+	display: block;
+}
+
+.appLink {
+	display: block;
 	margin-top: 10px;
+}
+
+.appLink a {
+	color: #f0a377;
 }
 
 .appProblem a {
@@ -1559,17 +1596,16 @@
 /* ── Ask Sage pane ───────────────────────────────────────────────────────── */
 
 .sagePanel {
-	position: sticky;
-	top: 52px;
+	position: relative;
 	z-index: 10;
 	display: flex;
 	flex: none;
 	flex-direction: column;
-	align-self: flex-start;
+	align-self: stretch;
 	width: 34%;
 	min-width: 380px;
 	max-width: 660px;
-	height: calc(100dvh - 52px);
+	min-height: 0;
 	border-left: 1px solid #1f272a;
 	background: #12171a;
 }
@@ -2193,11 +2229,8 @@
 		width: min(460px, 94vw);
 		max-width: none;
 		height: 100dvh;
+		padding-top: var(--page-top-inset);
 		box-shadow: -24px 0 60px rgba(0, 0, 0, 0.6);
-	}
-
-	.shell {
-		display: block;
 	}
 }
 
