@@ -9,7 +9,6 @@ import { SearchIcon } from "./icons.tsx";
 import type { NavigableProps } from "./ui-types.ts";
 
 type Filter = "all" | WorkType;
-const FILTERS: readonly Filter[] = ["all", "feature", "bug", "fix"];
 
 const COL_DOT: Record<WorkStatus, string> = {
 	backlog: styles.colBacklog,
@@ -23,17 +22,24 @@ const TYPE_TONE: Record<WorkType, string> = {
 	feature: styles.typeFeature,
 	bug: styles.typeBug,
 	fix: styles.typeFix,
+	task: styles.typeTask,
 };
 
 export function WorkScreen({ data, initialQuery = "" }: NavigableProps & { readonly initialQuery?: string }) {
 	const [filter, setFilter] = useState<Filter>("all");
 	const [query, setQuery] = useState(initialQuery);
 	const people = useMemo(() => byId(data), [data]);
+	// Only the types this board actually holds get a filter button (All always does).
+	const filters: readonly Filter[] = [
+		"all",
+		...(Object.keys(TYPE_LABELS) as WorkType[]).filter((type) => data.workItems.some((item) => item.type === type)),
+	];
+	const activeFilter: Filter = filters.includes(filter) ? filter : "all";
 
 	const items = useMemo(() => {
 		const needle = query.trim().toLowerCase();
 		return data.workItems.filter((item) => {
-			if (filter !== "all" && item.type !== filter) return false;
+			if (activeFilter !== "all" && item.type !== activeFilter) return false;
 			if (needle.length === 0) return true;
 			const haystack = [
 				item.title,
@@ -44,14 +50,14 @@ export function WorkScreen({ data, initialQuery = "" }: NavigableProps & { reado
 			];
 			return haystack.some((text) => text.toLowerCase().includes(needle));
 		});
-	}, [data.workItems, filter, people, query]);
+	}, [activeFilter, data.workItems, people, query]);
 
 	const columns: Record<WorkStatus, HubWorkItem[]> = { backlog: [], proposed: [], progress: [], review: [], done: [] };
 	for (const item of items) columns[item.status].push(item);
 
 	return (
 		<>
-			<ScreenHead eyebrow="PI-ROAM-ING" title="Work" />
+			<ScreenHead eyebrow={data.company.toUpperCase()} title="Work" />
 
 			<div className={styles.workBar}>
 				<div className={styles.workTopLeft}>
@@ -73,12 +79,12 @@ export function WorkScreen({ data, initialQuery = "" }: NavigableProps & { reado
 					</label>
 					<fieldset className={styles.filterGroup}>
 						<legend className={styles.srOnly}>Filter by type</legend>
-						{FILTERS.map((item) => (
+						{filters.map((item) => (
 							<button
 								key={item}
 								type="button"
-								className={item === filter ? styles.filterActive : styles.filter}
-								aria-pressed={item === filter}
+								className={item === activeFilter ? styles.filterActive : styles.filter}
+								aria-pressed={item === activeFilter}
 								onClick={() => setFilter(item)}
 							>
 								{item === "all" ? "All" : TYPE_LABELS[item]}
@@ -103,7 +109,12 @@ export function WorkScreen({ data, initialQuery = "" }: NavigableProps & { reado
 							</header>
 							<div className={styles.boardCards}>
 								{columns[status].map((item) => (
-									<WorkCard key={item.id} item={item} assignee={people.get(item.assigneeId)?.name ?? ""} />
+									<WorkCard
+										key={item.id}
+										item={item}
+										assignee={people.get(item.assigneeId)?.name ?? ""}
+										detailLabel={data.workDetailLabel ?? "ACCEPTANCE CHECK"}
+									/>
 								))}
 							</div>
 						</section>
@@ -114,7 +125,15 @@ export function WorkScreen({ data, initialQuery = "" }: NavigableProps & { reado
 	);
 }
 
-function WorkCard({ item, assignee }: { readonly item: HubWorkItem; readonly assignee: string }) {
+function WorkCard({
+	item,
+	assignee,
+	detailLabel,
+}: {
+	readonly item: HubWorkItem;
+	readonly assignee: string;
+	readonly detailLabel: string;
+}) {
 	return (
 		<details className={styles.workCard} data-work-id={item.id}>
 			<summary className={styles.workSummary}>
@@ -130,7 +149,7 @@ function WorkCard({ item, assignee }: { readonly item: HubWorkItem; readonly ass
 			</summary>
 			<div className={styles.workDetail}>
 				<p>{item.description}</p>
-				<div className={styles.workPopLabel}>ACCEPTANCE CHECK</div>
+				<div className={styles.workPopLabel}>{detailLabel}</div>
 				<p>{item.acceptance}</p>
 			</div>
 		</details>

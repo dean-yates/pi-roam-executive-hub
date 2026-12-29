@@ -1106,6 +1106,10 @@
 	color: #7fc9a8;
 }
 
+.typeTask {
+	color: #9fb3c8;
+}
+
 .workId {
 	color: #8d999b;
 	font-family: var(--mono);
@@ -1313,7 +1317,7 @@
 
 .deptGrid {
 	display: grid;
-	grid-template-columns: repeat(4, minmax(0, 1fr));
+	grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
 	gap: 14px;
 	align-items: start;
 }
@@ -2191,6 +2195,49 @@
 	align-items: center;
 	flex-wrap: wrap;
 	gap: 8px;
+}
+
+.docPanel {
+	margin-top: 16px;
+	padding: 14px 16px;
+	border: 1px solid var(--border);
+	border-radius: 6px;
+	background: #12171a;
+}
+
+.docSummary {
+	color: var(--text);
+	font-size: 12.5px;
+	font-weight: 600;
+	cursor: pointer;
+}
+
+.docPanel > p {
+	margin: 8px 0 10px;
+	line-height: 1.5;
+}
+
+.docTools {
+	display: flex;
+	align-items: center;
+	flex-wrap: wrap;
+	gap: 10px;
+	margin-top: 8px;
+}
+
+.docTextarea {
+	display: block;
+	width: 100%;
+	margin-top: 10px;
+	padding: 9px 10px;
+	border: 1px solid #2c373a;
+	border-radius: 4px;
+	background: #0d1214;
+	color: #d7dedb;
+	font-family: var(--mono);
+	font-size: 10.5px;
+	line-height: 1.5;
+	resize: vertical;
 }
 
 /* ── narrower viewports ──────────────────────────────────────────────────── */

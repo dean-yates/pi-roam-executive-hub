@@ -3,6 +3,7 @@
 import type { RefObject } from "react";
 import { useState } from "react";
 import type { HubData, HubMessage } from "./data.ts";
+import { identityOf } from "./derive.ts";
 import styles from "./hub.module.css";
 import { MicIcon } from "./icons.tsx";
 
@@ -23,31 +24,35 @@ export function SagePanel({
 }) {
 	const [draft, setDraft] = useState("");
 	const [sent, setSent] = useState(false);
+	const { assistant } = identityOf(data);
+	const askName = `Ask ${assistant.name}`;
 
 	const body = (
 		<>
 			<div className={styles.sageHead}>
 				<div className={styles.sageTitle}>
-					<span className={styles.sparkle}>✦</span> Ask Sage
+					<span className={styles.sparkle}>✦</span> {askName}
 				</div>
-				<button type="button" className={styles.sageClose} onClick={onClose} aria-label="Close Ask Sage">
+				<button type="button" className={styles.sageClose} onClick={onClose} aria-label={`Close ${askName}`}>
 					Close <span aria-hidden="true">×</span>
 				</button>
 			</div>
 
 			<div className={styles.sageMeta}>
-				<a className={styles.sageLink} href="/?app=pi.coding.app">
-					Open in Coding ↗
-				</a>
+				{assistant.linkHref !== null && assistant.linkLabel !== null && (
+					<a className={styles.sageLink} href={assistant.linkHref}>
+						{assistant.linkLabel}
+					</a>
+				)}
 				<div className={styles.sageMetaRow}>
 					<span className={styles.sageAgent}>
-						Pi-Agent-Suite · <b>Sage</b>
+						{assistant.tool} · <b>{assistant.name}</b>
 					</span>
 					<button type="button" className={styles.sageApprovals} onClick={onApprovals}>
 						Approvals
 					</button>
 				</div>
-				<div className={styles.sageState}>Idle</div>
+				{assistant.state !== null && <div className={styles.sageState}>{assistant.state}</div>}
 			</div>
 
 			<div className={styles.sageScroll}>
@@ -63,11 +68,7 @@ export function SagePanel({
 					if (draft.trim().length > 0) setSent(true);
 				}}
 			>
-				{sent && (
-					<output className={styles.sageNote}>
-						This demo hub is not connected to a live Sage session. Use “Open in Coding” to talk to an agent.
-					</output>
-				)}
+				{sent && <output className={styles.sageNote}>{assistant.note}</output>}
 				<div className={styles.sageComposer}>
 					<button
 						type="button"
@@ -85,8 +86,8 @@ export function SagePanel({
 							setDraft(event.target.value);
 							setSent(false);
 						}}
-						placeholder="Message Pi..."
-						aria-label="Message Pi"
+						placeholder={`Message ${assistant.name}...`}
+						aria-label={`Message ${assistant.name}`}
 					/>
 					<span className={styles.sageWeek}>Wk 1%</span>
 					<button
@@ -109,10 +110,12 @@ export function SagePanel({
 					</button>
 				</div>
 				<div className={styles.sageFoot}>
-					<span>
-						<b className={styles.gpt}>GPT-6.3 Astra</b> med
-					</span>
-					<span className={styles.sageCost}>↗ $152</span>
+					{assistant.model !== null && (
+						<span>
+							<b className={styles.gpt}>{assistant.model}</b>
+						</span>
+					)}
+					{assistant.spend !== null && <span className={styles.sageCost}>↗ {assistant.spend}</span>}
 				</div>
 			</form>
 		</>
@@ -123,13 +126,13 @@ export function SagePanel({
 			className={styles.sagePanel}
 			role="dialog"
 			aria-modal="true"
-			aria-label="Ask Sage"
+			aria-label={askName}
 			tabIndex={-1}
 		>
 			{body}
 		</div>
 	) : (
-		<aside className={styles.sagePanel} aria-label="Ask Sage">
+		<aside className={styles.sagePanel} aria-label={askName}>
 			{body}
 		</aside>
 	);

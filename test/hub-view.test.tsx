@@ -7,6 +7,7 @@ import { it } from "node:test";
 import { componentPage } from "@earendil-works/pi-roam/v1/testing/component";
 import { waitFor } from "@testing-library/dom";
 import { HubKind, HubView } from "../contract.ts";
+import { DEMO_HUB } from "../data.ts";
 
 it("tours the hub as an admin: board, org chart, search, decisions and reset", async () => {
 	const page = await componentPage({ as: "admin" });
@@ -103,6 +104,19 @@ it("tours the hub as an admin: board, org chart, search, decisions and reset", a
 		const fresh = document.querySelector<HTMLElement>('[data-decision="D-121"]');
 		assert.match(fresh?.textContent ?? "", /Pending/, "reset returns D-121 to Pending");
 	});
+
+	// An Admin can publish a whole document from Things; every screen follows it.
+	await page.user.click(page.screen.getByRole("button", { name: "Things" }));
+	await page.screen.findByRole("heading", { name: "Things" });
+	await page.user.click(page.screen.getByText("Hub document"));
+	const draft = page.screen.getByLabelText("Hub document JSON") as HTMLTextAreaElement;
+	const setter = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")?.set;
+	setter?.call(draft, JSON.stringify({ ...DEMO_HUB, company: "Hermes HQ" }));
+	draft.dispatchEvent(new Event("input", { bubbles: true }));
+	await page.user.click(page.screen.getByRole("button", { name: "Publish document" }));
+	await page.screen.findByText("Published. Every screen now shows this document.");
+	await page.user.click(page.screen.getByRole("button", { name: "Overview" }));
+	await page.screen.findByRole("heading", { name: "Hermes HQ" });
 });
 
 it("keeps Ask Sage closed on a phone until asked, as a dialog that Escape closes", async () => {

@@ -45,6 +45,16 @@ export default defineFacet((host) => {
 						return JSON.stringify(withDecision(parsed, id, outcome));
 					}, ctx),
 				reset: (ctx) => data.update(() => JSON.stringify(DEMO_HUB), ctx),
+				publish: ({ data: next }, ctx) =>
+					data.update(() => {
+						try {
+							return JSON.stringify(parseHubData(next));
+						} catch (error) {
+							throw invalid("args", "dean.executive-hub: the hub document is not readable", {
+								message: error instanceof Error ? error.message : "The hub's document is not readable.",
+							});
+						}
+					}, ctx),
 			};
 		},
 	});

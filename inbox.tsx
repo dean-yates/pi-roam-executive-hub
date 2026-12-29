@@ -6,11 +6,15 @@ import styles from "./hub.module.css";
 import { ScreenHead } from "./hub-chrome.tsx";
 import type { NavigableProps } from "./ui-types.ts";
 
-export function InboxScreen({ data, onTab, onWorkId }: NavigableProps & { readonly onWorkId: (id: number) => void }) {
+export function InboxScreen({
+	data,
+	onTab,
+	onWorkId,
+}: NavigableProps & { readonly onWorkId: (id: string | number) => void }) {
 	const people = useMemo(() => byId(data), [data]);
 	return (
 		<>
-			<ScreenHead eyebrow="PI-ROAM-ING" title="Inbox" />
+			<ScreenHead eyebrow={data.company.toUpperCase()} title="Inbox" />
 			<div className={styles.sectionIntro}>
 				<span>
 					<b>{data.inbox.length}</b> updates from Sage and the team

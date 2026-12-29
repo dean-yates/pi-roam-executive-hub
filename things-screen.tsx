@@ -9,16 +9,43 @@ export function ThingsScreen({
 	data,
 	onTab,
 	onReset,
+	onPublish,
 	canReset,
 	resetting,
+	publishing,
 	busy,
 }: NavigableProps & {
 	readonly onReset: () => void;
+	readonly onPublish: (json: string) => Promise<boolean>;
 	readonly canReset: boolean;
 	readonly resetting: boolean;
+	readonly publishing: boolean;
 	readonly busy: boolean;
 }) {
 	const [confirming, setConfirming] = useState(false);
+	const [docDraft, setDocDraft] = useState("");
+	const [docNote, setDocNote] = useState<string | null>(null);
+
+	const downloadDocument = () => {
+		const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+		const url = URL.createObjectURL(blob);
+		const anchor = document.createElement("a");
+		anchor.href = url;
+		anchor.download = "hub-document.json";
+		anchor.click();
+		URL.revokeObjectURL(url);
+	};
+
+	const publishDocument = async () => {
+		setDocNote(null);
+		const ok = await onPublish(docDraft);
+		if (ok) {
+			setDocDraft("");
+			setDocNote("Published. Every screen now shows this document.");
+		} else {
+			setDocNote("That document was not accepted; the reason is shown above the screen.");
+		}
+	};
 	const work = workByStatus(data);
 	const openWork = work.backlog.length + work.proposed.length + work.progress.length + work.review.length;
 	const pendingDecisions = data.decisions.filter((decision) => decision.status === "pending").length;
@@ -59,7 +86,7 @@ export function ThingsScreen({
 	];
 	return (
 		<>
-			<ScreenHead eyebrow="PI-ROAM-ING" title="Things" />
+			<ScreenHead eyebrow={data.company.toUpperCase()} title="Things" />
 			<div className={styles.sectionIntro}>
 				<span>
 					Everything the hub keeps in one place: <b>{data.company}</b>
@@ -101,6 +128,44 @@ export function ThingsScreen({
 					})}
 				</div>
 			</section>
+
+			{canReset && (
+				<details className={styles.docPanel}>
+					<summary className={styles.docSummary}>Hub document</summary>
+					<p className={styles.mutedSmall}>
+						Every screen reads this one JSON document. Download it, edit it, or generate it elsewhere and publish
+						it here. The hub does not care where a document comes from.
+					</p>
+					<div className={styles.docTools}>
+						<button type="button" className={styles.chip} onClick={downloadDocument}>
+							Download current JSON
+						</button>
+					</div>
+					<textarea
+						className={styles.docTextarea}
+						rows={5}
+						value={docDraft}
+						onChange={(event) => {
+							setDocDraft(event.target.value);
+							setDocNote(null);
+						}}
+						placeholder="Paste a hub document as JSON"
+						aria-label="Hub document JSON"
+						data-hub-import
+					/>
+					<div className={styles.docTools}>
+						<button
+							type="button"
+							className={styles.chip}
+							onClick={() => void publishDocument()}
+							disabled={publishing || docDraft.trim().length === 0}
+						>
+							{publishing ? "Publishing…" : "Publish document"}
+						</button>
+						{docNote !== null && <output className={styles.mutedSmall}>{docNote}</output>}
+					</div>
+				</details>
+			)}
 
 			<div className={styles.resetRow}>
 				<span>Demo data. Every name, work item and decision above is fictional.</span>

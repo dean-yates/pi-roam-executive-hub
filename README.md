@@ -84,10 +84,13 @@ The plugin is `dean.executive-hub` and has one kind and one app:
 | `dean.executive-hub.hub` (view) | The thing's own page, for opening it from Things or a direct link. |
 
 - `data.ts` — the shared types and the demo document; `withDecision` is the one pure edit.
-- `server.ts` — the `thingValue` holding the document, and two methods: `decide` and `reset`.
+- `server.ts` — the `thingValue` holding the document, and the methods `decide`, `reset` and
+  `publish`. `publish` validates the incoming document with `parseHubData` before storing it, so a
+  broken import is refused and the stored document is left alone. `decide` refuses unknown and
+  already-decided decisions the same way.
 - `contract.ts` — the kind and its ticks. `read` is open to viewers; `edit` is for people who are
   at least Editors and gives `decide`; `manage` is for people who are at least Admins and gives
-  `reset`. All three are for people; no tick gives an agent write access.
+  `reset` and `publish`. All three are for people; no tick gives an agent write access.
 - `hub-view.tsx` — the screen frame, tabs, decisions action and the Ask Sage toggle.
 - `overview.tsx`, `work.tsx`, `organisation.tsx`, `patterns.tsx`, `decisions.tsx`, `inbox.tsx`,
   `things-screen.tsx`, `sage-panel.tsx` — the screens.
@@ -103,6 +106,27 @@ opening **Executive Hub** from Things draws it without Pi's title bar too.
 Pi gives a whole-page view (and a hidden-chrome app) no scroller, so the hub is its own pane: a
 column at the window's height, padded clear of the window's titlebar area, whose top bar stays
 put and whose main column scrolls. The Ask Sage pane scrolls its own messages above the composer.
+
+## Bring your own data
+
+The seed is the demo, but the document is yours to supply. An Admin can open **Things → Hub
+document**, download the current JSON, edit it or generate one elsewhere, and publish it. The hub
+does not know or care who made the document — a script, a cron job, or another system — which
+means the plugin works without any particular companion agent.
+
+The document can name its own company and people instead of the demo's:
+
+- `company`, `release`, `briefing`, `reviewQueue` — the labels and the text of the overview.
+- `ceoId`, `chiefId` — which employees are the CEO and the chief of staff (top bar, org chart).
+- `assistant` — `name`, `tool`, `linkLabel` / `linkHref` (or `null`), `state` (or `null`), `model` /
+  `spend` (or `null`), and `note` for the Ask pane. Missing fields fall back to the demo's Sage.
+- `workDetailLabel` — the heading above a work card's second paragraph (default "ACCEPTANCE
+  CHECK"); for example "WHERE IT STANDS".
+- Work items may have a `task` type (in addition to `feature`, `bug`, `fix`) and a **string** id, so
+  another system's task ids can be carried as they are. Filter buttons appear only for the types
+  the board actually holds.
+- A department can use the **Direct** pattern for a one-person department; the pattern diagrams
+  follow the members each department names instead of assuming fixed headcounts.
 
 ## Develop
 

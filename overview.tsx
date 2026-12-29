@@ -6,6 +6,7 @@ import type { HubData, HubWorkItem } from "./data.ts";
 import {
 	byId,
 	departmentOf,
+	identityOf,
 	membersOfDepartment,
 	nameOf,
 	statusCounts,
@@ -23,7 +24,7 @@ export function OverviewScreen({
 	data,
 	onTab,
 	onWorkId,
-}: NavigableProps & { readonly onWorkId: (id: number) => void }) {
+}: NavigableProps & { readonly onWorkId: (id: string | number) => void }) {
 	const agents = byId(data);
 	const executiveAgents = data.employees.filter(
 		(employee) =>
@@ -125,6 +126,12 @@ export function OverviewScreen({
 						<div className={styles.snapshotTypes}>
 							{typeCounts.feature} features <span aria-hidden="true">·</span> {typeCounts.bug} bugs{" "}
 							<span aria-hidden="true">·</span> {typeCounts.fix} fixes
+							{typeCounts.task > 0 && (
+								<>
+									{" "}
+									<span aria-hidden="true">·</span> {typeCounts.task} tasks
+								</>
+							)}
 						</div>
 
 						<div className={styles.divider} />
@@ -236,12 +243,13 @@ export function OverviewScreen({
 }
 
 function Briefing({ data, onTab }: { readonly data: HubData; readonly onTab: NavigableProps["onTab"] }) {
+	const { assistant } = identityOf(data);
 	return (
 		<div className={styles.briefing}>
-			<span className={styles.sageSquare}>SA</span>
+			<span className={styles.sageSquare}>{assistant.name.slice(0, 2).toUpperCase()}</span>
 			<div className={styles.briefingBody}>
 				<div className={styles.briefingHead}>
-					<span className={styles.briefingTitle}>Briefing from Sage</span>
+					<span className={styles.briefingTitle}>Briefing from {assistant.name}</span>
 					<span className={styles.releasePill}>{data.release}</span>
 				</div>
 				<p className={styles.briefingText}>{data.briefing.text}</p>

@@ -18,11 +18,15 @@ export function TopBar({
 	onTab,
 	sageOpen,
 	onToggleSage,
+	ceoName,
+	assistantName,
 }: {
 	readonly tab: HubTab;
 	readonly onTab: (tab: HubTab) => void;
 	readonly sageOpen: boolean;
 	readonly onToggleSage: () => void;
+	readonly ceoName: string;
+	readonly assistantName: string;
 }) {
 	return (
 		<header className={styles.topBar}>
@@ -51,9 +55,9 @@ export function TopBar({
 					aria-pressed={sageOpen}
 					data-ask-sage
 				>
-					<span className={styles.sparkle}>✦</span> Ask Sage
+					<span className={styles.sparkle}>✦</span> Ask {assistantName}
 				</button>
-				<span className={styles.user}>Tino Wening</span>
+				<span className={styles.user}>{ceoName}</span>
 				<a className={styles.backThings} href="/?app=pi.coding.app">
 					Back to Things <span aria-hidden="true">×</span>
 				</a>

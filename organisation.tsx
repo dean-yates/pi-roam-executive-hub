@@ -1,12 +1,13 @@
 // Organisation: the company as a chart and as a directory. Departments carry a named
 // coordination pattern with numbered steps; hovering a pattern lights its collaborators and
 // writes each one's step on their row. A department header folds every other team away.
-import { type Dispatch, type SetStateAction, useMemo, useState } from "react";
+import { type Dispatch, type SetStateAction, useState } from "react";
 import type { HubData, HubEmployee } from "./data.ts";
 import {
 	agentCount,
 	byId,
 	departmentCount,
+	identityOf,
 	membersOfDepartment,
 	membersOfTeam,
 	patternLabelOf,
@@ -28,7 +29,6 @@ export function OrganisationScreen({ data, onAssignments }: OrganisationProps) {
 	const [leadsOnly, setLeadsOnly] = useState(false);
 	const [openDepartment, setOpenDepartment] = useState<OpenDepartment>("all");
 	const [activePattern, setActivePattern] = useState<string | null>(null);
-	const people = useMemo(() => byId(data), [data]);
 	const counts = statusCounts(data);
 	const needle = query.trim().toLowerCase();
 	const matches = (employee: HubEmployee) => matchesPerson(data, employee, needle);
@@ -38,10 +38,19 @@ export function OrganisationScreen({ data, onAssignments }: OrganisationProps) {
 		needle.length === 0 || membersOfDepartment(data, departmentId).some(matches);
 
 	const visibleDepartments = data.departments.filter((department) => departmentHasMatch(department.id));
+	// The connector's prongs line up with however many department columns are showing.
+	const busCount = visibleDepartments.length;
+	const busXs = Array.from({ length: busCount }, (_, index) => ((index + 0.5) / busCount) * 1200);
+	const busPath =
+		busCount === 0
+			? ""
+			: `M600 0 V10 ${busCount > 1 ? `M${busXs[0]} 10 H${busXs[busCount - 1]} ` : ""}${busXs
+					.map((x) => `M${x} 10 V26`)
+					.join(" ")}`;
 
 	return (
 		<>
-			<ScreenHead eyebrow="PI-ROAM-ING" title="Organisation">
+			<ScreenHead eyebrow={data.company.toUpperCase()} title="Organisation">
 				<div className={styles.orgBar}>
 					<div className={styles.statLine}>
 						<span>
@@ -124,15 +133,17 @@ export function OrganisationScreen({ data, onAssignments }: OrganisationProps) {
 
 					<div className={styles.chart}>
 						<div className={styles.execBlock}>
-							<ExecCard person={people.get("tino")} />
+							<ExecCard person={identityOf(data).ceo} />
 							<div className={styles.execStem} aria-hidden="true" />
-							<ExecCard person={people.get("sage")} />
+							<ExecCard person={identityOf(data).chief} />
 						</div>
-						<div className={styles.bus} aria-hidden="true">
-							<svg viewBox="0 0 1200 26" preserveAspectRatio="none" aria-hidden="true" focusable="false">
-								<path d="M600 0 V10 M150 10 H1050 M150 10 V26 M450 10 V26 M750 10 V26 M1050 10 V26" />
-							</svg>
-						</div>
+						{busCount > 0 && (
+							<div className={styles.bus} aria-hidden="true">
+								<svg viewBox="0 0 1200 26" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+									<path d={busPath} />
+								</svg>
+							</div>
+						)}
 
 						<div className={styles.deptGrid} data-dept-count={visibleDepartments.length}>
 							{visibleDepartments.map((department) => (

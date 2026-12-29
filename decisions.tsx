@@ -20,7 +20,7 @@ export function DecisionsScreen({ data, onDecide, pendingDecision, canDecide, bu
 
 	return (
 		<>
-			<ScreenHead eyebrow="PI-ROAM-ING" title="Decisions" />
+			<ScreenHead eyebrow={data.company.toUpperCase()} title="Decisions" />
 			<div className={styles.sectionIntro}>
 				<span>
 					<b>{waiting}</b> waiting for a decision · <b>{data.decisions.length}</b> on record

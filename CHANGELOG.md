@@ -1,3 +1,21 @@
+## [0.2.0] - 2026-12-29
+
+### Added
+
+- **Bring your own data:** `publish` (an Admin method) replaces the whole hub document after
+  validating it; Things → **Hub document** offers Download current JSON, a textarea and Publish.
+  A refused document leaves the stored one untouched.
+- Identity comes from the document: `ceoId`, `chiefId` and `assistant` (name, tool, link, state,
+  model, spend, note) drive the top bar, briefing title, org-chart executive cards and the Ask
+  pane. Missing fields fall back to the demo's Tino and Sage. `workDetailLabel` renames the card's
+  second heading.
+- `task` work type (for non-feature work); type filters appear only for types the board holds.
+  Work, activity, inbox and decision ids can be strings, so another system's ids are kept as-is.
+- `direct` pattern for one-person departments, and pattern diagrams that follow the department's
+  real member count (council, pipeline, orchestrator-worker); the org grid and its connector
+  adapt to the number of departments.
+- Tests for publishing, refused documents, identity overrides and a component-page publish round trip.
+
 ## [0.1.0] - 2026-12-29
 
 ### Added

@@ -7,8 +7,8 @@
 
 export type HubStatus = "working" | "review" | "idle";
 export type WorkStatus = "backlog" | "proposed" | "progress" | "review" | "done";
-export type WorkType = "feature" | "bug" | "fix";
-export type PatternKind = "council" | "maker-checker" | "pipeline" | "orchestrator-worker";
+export type WorkType = "feature" | "bug" | "fix" | "task";
+export type PatternKind = "council" | "maker-checker" | "pipeline" | "orchestrator-worker" | "direct";
 export type DecisionStatus = "pending" | "approved" | "declined";
 
 export interface HubEmployee {
@@ -46,7 +46,7 @@ export interface HubPatternMember {
 }
 
 export interface HubWorkItem {
-	readonly id: number;
+	readonly id: string | number;
 	readonly type: WorkType;
 	readonly title: string;
 	readonly status: WorkStatus;
@@ -61,7 +61,7 @@ export interface HubWorkItem {
 export interface HubActivity {
 	readonly time: string;
 	readonly text: string;
-	readonly workId?: number;
+	readonly workId?: string | number;
 }
 
 export type MessageBlock =
@@ -83,7 +83,7 @@ export interface HubDecision {
 	readonly ownerId: string;
 	readonly date: string;
 	readonly summary: string;
-	readonly workId?: number;
+	readonly workId?: string | number;
 }
 
 export interface HubInboxItem {
@@ -92,16 +92,41 @@ export interface HubInboxItem {
 	readonly fromId: string;
 	readonly text: string;
 	readonly time: string;
-	readonly workId?: number;
+	readonly workId?: string | number;
+}
+
+/** Who the hub speaks for and through. Every field is optional; the demo's names are the defaults. */
+export interface HubAssistant {
+	/** The assistant the briefing and Ask pane are named for, e.g. "Hermes". */
+	readonly name?: string;
+	/** The product or tool line, e.g. "Pi-Agent-Suite" or "Hermes Agent". */
+	readonly tool?: string;
+	/** The link at the top of the Ask pane; null hides it. */
+	readonly linkLabel?: string | null;
+	readonly linkHref?: string | null;
+	/** The short state line, e.g. "Idle" or "Snapshot"; null hides it. */
+	readonly state?: string | null;
+	/** The footer's model and spend; null hides either. */
+	readonly model?: string | null;
+	readonly spend?: string | null;
+	/** What the composer says when someone tries to send. */
+	readonly note?: string;
 }
 
 export interface HubData {
 	readonly company: string;
 	readonly release: string;
+	/** The human CEO's employee id (defaults to the human employee). */
+	readonly ceoId?: string;
+	/** The chief of staff's employee id (defaults to the executive office's agent). */
+	readonly chiefId?: string;
+	readonly assistant?: HubAssistant;
 	readonly briefing: { readonly text: string; readonly linkLabel: string };
 	readonly reviewQueue: string;
+	/** The label above a work card's second paragraph (defaults to "ACCEPTANCE CHECK"). */
+	readonly workDetailLabel?: string;
 	/** The items the Overview lists under Needs attention, in display order. */
-	readonly attentionIds: readonly number[];
+	readonly attentionIds: readonly (string | number)[];
 	readonly departments: readonly HubDepartment[];
 	readonly teams: readonly HubTeam[];
 	readonly employees: readonly HubEmployee[];
@@ -795,8 +820,21 @@ export function parseHubData(raw: string): HubData {
 		throw new Error("The hub's document is missing the company details.");
 	}
 	if (!Array.isArray(record.attentionIds)) throw new Error("The hub's document is missing attentionIds.");
-	if (!(record.attentionIds as unknown[]).every((id) => typeof id === "number")) {
-		throw new Error("The hub's attentionIds are not numbers.");
+	if (
+		!(record.attentionIds as unknown[]).every(
+			(id) => typeof id === "number" || (typeof id === "string" && id.length > 0),
+		)
+	) {
+		throw new Error("The hub's attentionIds are not work item ids.");
+	}
+	if (record.ceoId !== undefined && typeof record.ceoId !== "string")
+		throw new Error("The hub's ceoId is not a name.");
+	if (record.chiefId !== undefined && typeof record.chiefId !== "string") {
+		throw new Error("The hub's chiefId is not a name.");
+	}
+	if (record.assistant !== undefined) checkAssistant(record.assistant);
+	if (record.workDetailLabel !== undefined && typeof record.workDetailLabel !== "string") {
+		throw new Error("The hub's workDetailLabel is not readable.");
 	}
 	if (!isRecord(record.briefing) || typeof record.briefing.text !== "string") {
 		throw new Error("The hub's document is missing the briefing.");
@@ -823,8 +861,8 @@ export function parseHubData(raw: string): HubData {
 		"work item",
 		record.workItems as unknown[],
 		(item) =>
-			typeof item.id === "number" &&
-			Number.isFinite(item.id) &&
+			((typeof item.id === "number" && Number.isFinite(item.id)) ||
+				(typeof item.id === "string" && item.id.length > 0)) &&
 			WORK_TYPES.includes(String(item.type)) &&
 			WORK_STATUSES.includes(String(item.status)) &&
 			hasStrings(item, ["title", "assigneeId", "area", "description", "acceptance"]),
@@ -852,10 +890,25 @@ export function parseHubData(raw: string): HubData {
 
 const HUB_STATUSES: readonly string[] = ["working", "review", "idle"];
 const WORK_STATUSES: readonly string[] = ["backlog", "proposed", "progress", "review", "done"];
-const WORK_TYPES: readonly string[] = ["feature", "bug", "fix"];
+const WORK_TYPES: readonly string[] = ["feature", "bug", "fix", "task"];
 const DECISION_STATUSES: readonly string[] = ["pending", "approved", "declined"];
 const INBOX_KINDS: readonly string[] = ["approval", "update"];
-const PATTERN_KINDS: readonly string[] = ["council", "maker-checker", "pipeline", "orchestrator-worker"];
+const PATTERN_KINDS: readonly string[] = ["council", "maker-checker", "pipeline", "orchestrator-worker", "direct"];
+
+/** The optional assistant block: each field, when present, has the right type. */
+function checkAssistant(value: unknown): void {
+	if (!isRecord(value)) throw new Error("The hub's assistant details are not readable.");
+	for (const key of ["name", "tool", "note"]) {
+		if (value[key] !== undefined && typeof value[key] !== "string") {
+			throw new Error(`The hub's assistant ${key} is not readable.`);
+		}
+	}
+	for (const key of ["linkLabel", "linkHref", "state", "model", "spend"]) {
+		if (value[key] !== undefined && value[key] !== null && typeof value[key] !== "string") {
+			throw new Error(`The hub's assistant ${key} is not readable.`);
+		}
+	}
+}
 
 /** One message block: each kind has its own fields, checked here so rendering cannot throw on it. */
 function readableBlock(block: unknown): boolean {

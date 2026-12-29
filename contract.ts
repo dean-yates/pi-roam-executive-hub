@@ -23,6 +23,8 @@ export const HubKind = executiveHubPlugin.thing("hub", {
 		decide: method(obj({ id: str(), outcome: DecisionOutcome })),
 		/** Puts the demo document back to its seeded state. */
 		reset: method(),
+		/** Replaces the whole hub document with one a producer supplies (validated before it is stored). */
+		publish: method(obj({ data: str() })),
 	},
 	ticks: {
 		read: { label: messages.message("tickRead"), gives: ["data"], atLeast: viewer },
@@ -35,7 +37,7 @@ export const HubKind = executiveHubPlugin.thing("hub", {
 		manage: {
 			label: messages.message("tickManage"),
 			for: "people",
-			gives: ["read", "reset"],
+			gives: ["read", "reset", "publish"],
 			atLeast: admin,
 		},
 	},

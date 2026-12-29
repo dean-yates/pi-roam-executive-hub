@@ -9,7 +9,61 @@ export const WORK_LABELS: Record<WorkStatus, string> = {
 	review: "Review",
 	done: "Done",
 };
-export const TYPE_LABELS: Record<WorkType, string> = { feature: "Feature", bug: "Bug", fix: "Fix" };
+export const TYPE_LABELS: Record<WorkType, string> = {
+	feature: "Feature",
+	bug: "Bug",
+	fix: "Fix",
+	task: "Task",
+};
+
+export interface HubIdentity {
+	readonly ceo: HubEmployee | undefined;
+	readonly chief: HubEmployee | undefined;
+	readonly assistant: {
+		readonly name: string;
+		readonly tool: string;
+		readonly linkLabel: string | null;
+		readonly linkHref: string | null;
+		readonly state: string | null;
+		readonly model: string | null;
+		readonly spend: string | null;
+		readonly note: string;
+	};
+}
+
+function optional(value: string | null | undefined, fallback: string | null): string | null {
+	return value === undefined ? fallback : value;
+}
+
+/** The people and names the screens use: the document's identity, or the demo's defaults. */
+export function identityOf(data: HubData): HubIdentity {
+	const ceo =
+		(data.ceoId === undefined ? undefined : data.employees.find((employee) => employee.id === data.ceoId)) ??
+		data.employees.find((employee) => employee.human === true);
+	const chief =
+		(data.chiefId === undefined ? undefined : data.employees.find((employee) => employee.id === data.chiefId)) ??
+		data.employees.find((employee) => employee.id === "sage") ??
+		data.employees.find(
+			(employee) =>
+				employee.human !== true && !data.departments.some((department) => department.id === employee.departmentId),
+		);
+	const assistant = data.assistant ?? {};
+	const name = assistant.name ?? "Sage";
+	return {
+		ceo,
+		chief,
+		assistant: {
+			name,
+			tool: assistant.tool ?? "Pi-Agent-Suite",
+			linkLabel: optional(assistant.linkLabel, "Open in Coding ↗"),
+			linkHref: optional(assistant.linkHref, "/?app=pi.coding.app"),
+			state: optional(assistant.state, "Idle"),
+			model: optional(assistant.model, "GPT-6.3 Astra med"),
+			spend: optional(assistant.spend, "$152"),
+			note: assistant.note ?? `This hub is not connected to a live ${name} session yet.`,
+		},
+	};
+}
 
 export function agentCount(data: HubData): number {
 	return data.employees.filter((employee) => !employee.human).length;
@@ -59,8 +113,8 @@ export function workByStatus(data: HubData): Record<WorkStatus, HubWorkItem[]> {
 	return result;
 }
 
-export function workTypeCounts(data: HubData): { feature: number; bug: number; fix: number } {
-	const counts = { feature: 0, bug: 0, fix: 0 };
+export function workTypeCounts(data: HubData): Record<WorkType, number> {
+	const counts: Record<WorkType, number> = { feature: 0, bug: 0, fix: 0, task: 0 };
 	for (const item of data.workItems) counts[item.type] += 1;
 	return counts;
 }

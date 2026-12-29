@@ -7,6 +7,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { HubKind } from "./contract.ts";
 import { type HubData, parseHubData } from "./data.ts";
 import { DecisionsScreen } from "./decisions.tsx";
+import { identityOf } from "./derive.ts";
 import styles from "./hub.module.css";
 import { TopBar } from "./hub-chrome.tsx";
 import { InboxScreen } from "./inbox.tsx";
@@ -71,13 +72,15 @@ function HubLoaded({ held, data }: { readonly held: HubHeld; readonly data: HubD
 	const [sageOpen, setSageOpen] = useState(!drawer);
 	const [pendingDecision, setPendingDecision] = useState<string | null>(null);
 	const [resetting, setResetting] = useState(false);
+	const [publishing, setPublishing] = useState(false);
 	const [actionError, setActionError] = useState<string | null>(null);
 	const dialogRef = useRef<HTMLDivElement | null>(null);
 	const mainRef = useRef<HTMLDivElement | null>(null);
 	const action = useAction(held);
 	const edit = held.can.edit;
 	const manage = held.can.manage;
-	const busy = pendingDecision !== null || resetting;
+	const busy = pendingDecision !== null || resetting || publishing;
+	const identity = identityOf(data);
 
 	// At the drawer breakpoint Ask Sage is modal: focus moves into it, Tab stays inside it,
 	// Escape closes it and focus returns to the control that opened it.
@@ -151,8 +154,22 @@ function HubLoaded({ held, data }: { readonly held: HubHeld; readonly data: HubD
 		setTab("work");
 	};
 
-	const openWorkId = (id: number) => {
+	const openWorkId = (id: string | number) => {
 		openWork(`#${id}`);
+	};
+
+	/** Replaces the hub document with one someone handed in (validated by the kind's method). */
+	const publishDocument = async (json: string): Promise<boolean> => {
+		if (manage === undefined || busy) return false;
+		setPublishing(true);
+		setActionError(null);
+		const result = await action.run((ctx) => manage.publish({ data: json }, ctx));
+		setPublishing(false);
+		if (result.kind === "failed") {
+			setActionError(result.error);
+			return false;
+		}
+		return true;
 	};
 
 	const resetDemo = async () => {
@@ -166,7 +183,14 @@ function HubLoaded({ held, data }: { readonly held: HubHeld; readonly data: HubD
 
 	return (
 		<div className={styles.page} data-executive-hub data-hub-tab={tab}>
-			<TopBar tab={tab} onTab={goTab} sageOpen={sageOpen} onToggleSage={() => setSageOpen((open) => !open)} />
+			<TopBar
+				tab={tab}
+				onTab={goTab}
+				sageOpen={sageOpen}
+				onToggleSage={() => setSageOpen((open) => !open)}
+				ceoName={identity.ceo?.name ?? ""}
+				assistantName={identity.assistant.name}
+			/>
 			<div className={styles.shell}>
 				{/* biome-ignore lint/a11y/noNoninteractiveTabindex: a scrollable pane must be reachable by keyboard */}
 				<section className={styles.main} ref={mainRef} tabIndex={0} aria-label="Hub content">
@@ -182,8 +206,10 @@ function HubLoaded({ held, data }: { readonly held: HubHeld; readonly data: HubD
 							data={data}
 							onTab={goTab}
 							onReset={resetDemo}
+							onPublish={publishDocument}
 							canReset={manage !== undefined}
 							resetting={resetting}
+							publishing={publishing}
 							busy={busy}
 						/>
 					)}

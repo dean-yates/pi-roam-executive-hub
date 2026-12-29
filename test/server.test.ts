@@ -96,10 +96,54 @@ it("gives an Editor decide but not reset, and a viewer neither", async () => {
 	await k.holding(editor, k.pi, hub, async (ref) => {
 		assert.notEqual(ref.decide, undefined, "an Editor gets decide");
 		assert.equal(ref.reset, undefined, "an Editor does not get reset");
+		assert.equal(ref.publish, undefined, "an Editor does not get publish");
 	});
 	await k.holding(reader, k.pi, hub, async (ref) => {
 		assert.equal(ref.decide, undefined, "no Edit, no decide");
 		assert.equal(ref.reset, undefined, "no Admin, no reset");
+	});
+});
+
+it("lets an Admin publish a whole hub document and refuses one that is not readable", async () => {
+	const admin = await k.person("Ada");
+	const hub = await k.thingIn(k.pi, "Executive Hub");
+	await k.role(k.pi, hub, { kind: "person", person: admin.person }, "admin");
+	await k.holding(admin, k.pi, hub, async (ref, ctx) => {
+		await until(ref.data!, (value) => value.length > 0, within("the document", ctx));
+		const next: HubData = {
+			...DEMO_HUB,
+			company: "Hermes HQ",
+			assistant: { name: "Hermes", tool: "Hermes Agent", linkHref: null, linkLabel: null, spend: null },
+		};
+		await ref.publish!({ data: JSON.stringify(next) }, ctx);
+		await until(
+			ref.data!,
+			(value) => (JSON.parse(value) as HubData).company === "Hermes HQ",
+			within("the published document", ctx),
+		);
+		const stored = parseHubData(ref.data!.value);
+		assert.equal(stored.assistant?.name, "Hermes");
+		assert.equal(stored.assistant?.linkHref, null);
+		await assert.rejects(
+			async () => {
+				await ref.publish!({ data: "{ not json" }, ctx);
+			},
+			/hub document is not readable/,
+			"a document that is not JSON is refused",
+		);
+		const broken = { ...DEMO_HUB, company: "Hermes HQ", workItems: [null] };
+		await assert.rejects(
+			async () => {
+				await ref.publish!({ data: JSON.stringify(broken) }, ctx);
+			},
+			/hub document is not readable/,
+			"a document with a broken entry is refused",
+		);
+		assert.equal(
+			parseHubData(ref.data!.value).company,
+			"Hermes HQ",
+			"a refused publish leaves the stored document alone",
+		);
 	});
 });
 
@@ -130,8 +174,8 @@ it("reads a stored document only when its shape is right", () => {
 	assert.throws(() => parseHubData(JSON.stringify(brokenEmployee)), /employee entry that is not readable/);
 	const brokenWork = { ...DEMO_HUB, workItems: [{ ...DEMO_HUB.workItems[0], status: "sideways" }] };
 	assert.throws(() => parseHubData(JSON.stringify(brokenWork)), /work item entry that is not readable/);
-	const stringAttention = { ...DEMO_HUB, attentionIds: ["121"] };
-	assert.throws(() => parseHubData(JSON.stringify(stringAttention)), /attentionIds are not numbers/);
+	const badAttention = { ...DEMO_HUB, attentionIds: [true] };
+	assert.throws(() => parseHubData(JSON.stringify(badAttention)), /attentionIds are not work item ids/);
 	const brokenBlock = { ...DEMO_HUB, messages: [{ ...DEMO_HUB.messages[0], blocks: [{ kind: "bullets" }] }] };
 	assert.throws(() => parseHubData(JSON.stringify(brokenBlock)), /message entry that is not readable/);
 	const brokenPattern = { ...DEMO_HUB, departments: [{ ...DEMO_HUB.departments[0], patternKind: "pair" }] };
