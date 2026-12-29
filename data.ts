@@ -1,0 +1,764 @@
+// Shared shapes and the demo dataset.
+//
+// The hub's state is one JSON document, held as a string in the hub thing's state: a seed can be read
+// anywhere, the view parses it once, and a later migration is a new document version. All names, work
+// items, decisions and times below are fictional demo data, modelled on Tino Wening's "pi-roam-ing"
+// organisation demo.
+
+export type HubStatus = "working" | "review" | "idle";
+export type WorkStatus = "backlog" | "proposed" | "progress" | "review" | "done";
+export type WorkType = "feature" | "bug" | "fix";
+export type PatternKind = "council" | "maker-checker" | "pipeline" | "orchestrator-worker";
+export type DecisionStatus = "pending" | "approved" | "declined";
+
+export interface HubEmployee {
+	readonly id: string;
+	readonly name: string;
+	readonly initials: string;
+	readonly role: string;
+	readonly departmentId: string;
+	readonly teamId: string | null;
+	readonly status: HubStatus;
+	readonly lead?: boolean;
+	readonly human?: boolean;
+}
+
+export interface HubTeam {
+	readonly id: string;
+	readonly departmentId: string;
+	readonly name: string;
+}
+
+export interface HubDepartment {
+	readonly id: string;
+	readonly name: string;
+	readonly leadId: string;
+	readonly patternName: string;
+	readonly patternKind: PatternKind;
+}
+
+/** One agent's part in its department's pattern: an optional step number and a short label. */
+export interface HubPatternMember {
+	readonly departmentId: string;
+	readonly employeeId: string;
+	readonly step?: number;
+	readonly label: string;
+}
+
+export interface HubWorkItem {
+	readonly id: number;
+	readonly type: WorkType;
+	readonly title: string;
+	readonly status: WorkStatus;
+	readonly assigneeId: string;
+	readonly area: string;
+	readonly description: string;
+	readonly acceptance: string;
+	/** Why the CEO should look at this now; the Overview lists items that have this. */
+	readonly attention?: string;
+}
+
+export interface HubActivity {
+	readonly time: string;
+	readonly text: string;
+	readonly workId?: number;
+}
+
+export type MessageBlock =
+	| { readonly kind: "p"; readonly text: string }
+	| { readonly kind: "bullets"; readonly items: readonly string[] }
+	| { readonly kind: "rec"; readonly label: string; readonly text: string }
+	| { readonly kind: "next"; readonly text: string };
+
+export interface HubMessage {
+	readonly id: string;
+	readonly from: string;
+	readonly blocks: readonly MessageBlock[];
+}
+
+export interface HubDecision {
+	readonly id: string;
+	readonly title: string;
+	readonly status: DecisionStatus;
+	readonly ownerId: string;
+	readonly date: string;
+	readonly summary: string;
+	readonly workId?: number;
+}
+
+export interface HubInboxItem {
+	readonly id: string;
+	readonly kind: "approval" | "update";
+	readonly fromId: string;
+	readonly text: string;
+	readonly time: string;
+	readonly workId?: number;
+}
+
+export interface HubData {
+	readonly company: string;
+	readonly release: string;
+	readonly briefing: { readonly text: string; readonly linkLabel: string };
+	readonly reviewQueue: string;
+	/** The items the Overview lists under Needs attention, in display order. */
+	readonly attentionIds: readonly number[];
+	readonly departments: readonly HubDepartment[];
+	readonly teams: readonly HubTeam[];
+	readonly employees: readonly HubEmployee[];
+	readonly patternMembers: readonly HubPatternMember[];
+	readonly workItems: readonly HubWorkItem[];
+	readonly activities: readonly HubActivity[];
+	readonly messages: readonly HubMessage[];
+	readonly decisions: readonly HubDecision[];
+	readonly inbox: readonly HubInboxItem[];
+}
+
+export const DEMO_HUB: HubData = {
+	company: "pi-roam-ing",
+	release: "RELEASE 2.4",
+	briefing: {
+		text: "Tino, keep the mobile pilot to three teams. Sol is tracing duplicate sends, and Onyx still needs to verify that search results stay inside the selected workspace.",
+		linkLabel: "Pilot decision →",
+	},
+	reviewQueue: "Onyx, Vela and Luma have updates.",
+	attentionIds: [121, 118, 122],
+
+	departments: [
+		{ id: "product", name: "Product", leadId: "iris", patternName: "Council", patternKind: "council" },
+		{
+			id: "engineering",
+			name: "Engineering",
+			leadId: "atlas",
+			patternName: "Maker-checker",
+			patternKind: "maker-checker",
+		},
+		{ id: "operations", name: "Operations", leadId: "ember", patternName: "Pipeline", patternKind: "pipeline" },
+		{
+			id: "growth",
+			name: "Growth",
+			leadId: "cedar",
+			patternName: "Orchestrator-worker",
+			patternKind: "orchestrator-worker",
+		},
+	],
+
+	teams: [
+		{ id: "discovery", departmentId: "product", name: "Discovery" },
+		{ id: "strategy", departmentId: "product", name: "Strategy" },
+		{ id: "frontend", departmentId: "engineering", name: "Frontend" },
+		{ id: "backend", departmentId: "engineering", name: "Backend" },
+		{ id: "ui", departmentId: "engineering", name: "UI" },
+		{ id: "reliability", departmentId: "operations", name: "Reliability" },
+		{ id: "assurance", departmentId: "operations", name: "Assurance" },
+		{ id: "adoption", departmentId: "growth", name: "Adoption" },
+	],
+
+	employees: [
+		{
+			id: "tino",
+			name: "Tino Wening",
+			initials: "TW",
+			role: "Founder & CEO",
+			departmentId: "executive",
+			teamId: null,
+			status: "working",
+			human: true,
+		},
+		{
+			id: "sage",
+			name: "Sage",
+			initials: "SA",
+			role: "Founding Partner",
+			departmentId: "executive",
+			teamId: null,
+			status: "working",
+		},
+
+		{
+			id: "iris",
+			name: "Iris",
+			initials: "IR",
+			role: "Product Director",
+			departmentId: "product",
+			teamId: null,
+			status: "idle",
+			lead: true,
+		},
+		{
+			id: "nori",
+			name: "Nori",
+			initials: "NO",
+			role: "User Researcher",
+			departmentId: "product",
+			teamId: "discovery",
+			status: "working",
+		},
+		{
+			id: "quill",
+			name: "Quill",
+			initials: "QU",
+			role: "Product Analyst",
+			departmentId: "product",
+			teamId: "discovery",
+			status: "working",
+		},
+		{
+			id: "vale",
+			name: "Vale",
+			initials: "VA",
+			role: "Product Strategist",
+			departmentId: "product",
+			teamId: "strategy",
+			status: "working",
+		},
+
+		{
+			id: "atlas",
+			name: "Atlas",
+			initials: "AT",
+			role: "Engineering Director",
+			departmentId: "engineering",
+			teamId: null,
+			status: "idle",
+			lead: true,
+		},
+		{
+			id: "nova",
+			name: "Nova",
+			initials: "NO",
+			role: "Web Engineer",
+			departmentId: "engineering",
+			teamId: "frontend",
+			status: "working",
+		},
+		{
+			id: "sol",
+			name: "Sol",
+			initials: "SO",
+			role: "Mobile Engineer",
+			departmentId: "engineering",
+			teamId: "frontend",
+			status: "working",
+		},
+		{
+			id: "rune",
+			name: "Rune",
+			initials: "RU",
+			role: "Runtime Engineer",
+			departmentId: "engineering",
+			teamId: "backend",
+			status: "working",
+		},
+		{
+			id: "pico",
+			name: "Pico",
+			initials: "PI",
+			role: "API Engineer",
+			departmentId: "engineering",
+			teamId: "backend",
+			status: "working",
+		},
+		{
+			id: "delta",
+			name: "Delta",
+			initials: "DE",
+			role: "Data Engineer",
+			departmentId: "engineering",
+			teamId: "backend",
+			status: "working",
+		},
+		{
+			id: "vela",
+			name: "Vela",
+			initials: "VE",
+			role: "UI Designer",
+			departmentId: "engineering",
+			teamId: "ui",
+			status: "review",
+		},
+		{
+			id: "kite",
+			name: "Kite",
+			initials: "KI",
+			role: "Design Systems Engineer",
+			departmentId: "engineering",
+			teamId: "ui",
+			status: "working",
+		},
+
+		{
+			id: "ember",
+			name: "Ember",
+			initials: "EM",
+			role: "Operations Director",
+			departmentId: "operations",
+			teamId: null,
+			status: "idle",
+			lead: true,
+		},
+		{
+			id: "echo",
+			name: "Echo",
+			initials: "EC",
+			role: "Site Reliability Engineer",
+			departmentId: "operations",
+			teamId: "reliability",
+			status: "working",
+		},
+		{
+			id: "cloud",
+			name: "Cloud",
+			initials: "CL",
+			role: "Infrastructure Engineer",
+			departmentId: "operations",
+			teamId: "reliability",
+			status: "working",
+		},
+		{
+			id: "onyx",
+			name: "Onyx",
+			initials: "ON",
+			role: "Security Reviewer",
+			departmentId: "operations",
+			teamId: "assurance",
+			status: "review",
+		},
+		{
+			id: "luma",
+			name: "Luma",
+			initials: "LU",
+			role: "QA Engineer",
+			departmentId: "operations",
+			teamId: "assurance",
+			status: "review",
+		},
+
+		{
+			id: "cedar",
+			name: "Cedar",
+			initials: "CE",
+			role: "Growth Director",
+			departmentId: "growth",
+			teamId: null,
+			status: "idle",
+			lead: true,
+		},
+		{
+			id: "finn",
+			name: "Finn",
+			initials: "FI",
+			role: "Customer Success",
+			departmentId: "growth",
+			teamId: "adoption",
+			status: "working",
+		},
+		{
+			id: "moss",
+			name: "Moss",
+			initials: "MO",
+			role: "Technical Writer",
+			departmentId: "growth",
+			teamId: "adoption",
+			status: "working",
+		},
+	],
+
+	patternMembers: [
+		{ departmentId: "product", employeeId: "nori", step: 1, label: "User evidence" },
+		{ departmentId: "product", employeeId: "quill", step: 2, label: "Product analysis" },
+		{ departmentId: "product", employeeId: "vale", step: 3, label: "Strategy" },
+		{ departmentId: "engineering", employeeId: "nova", step: 1, label: "Maker" },
+		{ departmentId: "engineering", employeeId: "luma", step: 2, label: "Checker" },
+		{ departmentId: "operations", employeeId: "cloud", step: 1, label: "Stage" },
+		{ departmentId: "operations", employeeId: "onyx", step: 2, label: "Check" },
+		{ departmentId: "operations", employeeId: "echo", step: 3, label: "Verify" },
+		{ departmentId: "growth", employeeId: "finn", label: "Pilot" },
+		{ departmentId: "growth", employeeId: "moss", label: "Guide" },
+	],
+
+	workItems: [
+		{
+			id: 128,
+			type: "feature",
+			title: "Compare two agent runs side by side",
+			status: "backlog",
+			assigneeId: "iris",
+			area: "Session history",
+			description: "Two runs of the same session are hard to compare when they open one after the other.",
+			acceptance:
+				"Show both runs in one view with their inputs, tool calls and outcomes aligned; highlight a difference in status.",
+		},
+		{
+			id: 127,
+			type: "bug",
+			title: "Long branch names hide the sync status",
+			status: "backlog",
+			assigneeId: "kite",
+			area: "Mobile",
+			description: "On narrow phones a long branch name pushes the sync indicator off the card.",
+			acceptance: "Truncate the branch name first; keep the sync status visible at 320 px.",
+		},
+		{
+			id: 126,
+			type: "feature",
+			title: "Pin a workspace to the sidebar",
+			status: "backlog",
+			assigneeId: "nova",
+			area: "Navigation",
+			description: "Frequently used workspaces get buried as the tree grows.",
+			acceptance: "A pinned workspace stays at the top of the sidebar; unpinning restores its place.",
+		},
+		{
+			id: 125,
+			type: "feature",
+			title: "Show agent handoffs on the org chart",
+			status: "proposed",
+			assigneeId: "vale",
+			area: "Organisation",
+			description: "The org chart shows who reports to whom, but not who hands work to whom.",
+			acceptance:
+				"A selected pattern highlights every handoff with its step; the chart stays readable with Leads only.",
+		},
+		{
+			id: 124,
+			type: "fix",
+			title: "Restore the last open tab after reconnect",
+			status: "proposed",
+			assigneeId: "rune",
+			area: "Runtime",
+			description: "A dropped connection reopens the app on its start screen instead of the tab that was open.",
+			acceptance: "Reconnect on the same tab; a fresh visit still opens the start screen.",
+		},
+		{
+			id: 123,
+			type: "feature",
+			title: "Add keyboard shortcuts for board navigation",
+			status: "proposed",
+			assigneeId: "kite",
+			area: "Work",
+			description: "Moving between columns on the work board takes too many clicks.",
+			acceptance: "Arrow keys move focus between columns and cards; Enter opens the focused card.",
+		},
+		{
+			id: 122,
+			type: "feature",
+			title: "Switch workspaces without losing drafts",
+			status: "progress",
+			assigneeId: "nova",
+			area: "Frontend",
+			description: "Switching workspaces can drop an unsent draft.",
+			acceptance: "A draft follows its workspace; switching back restores it exactly.",
+			attention: "Nova is building the switcher. Luma will check that drafts stay in the right workspace.",
+		},
+		{
+			id: 121,
+			type: "bug",
+			title: "Duplicate messages after mobile sync",
+			status: "progress",
+			assigneeId: "sol",
+			area: "Mobile",
+			description: "Send a message offline, reconnect twice and reopen the conversation. The message appears twice.",
+			acceptance: "Reconcile queued messages by ID. Verify a single delivery on a slow connection.",
+			attention: "Hold the wider rollout until reconnecting twice delivers only one message.",
+		},
+		{
+			id: 120,
+			type: "feature",
+			title: "Version the session event API",
+			status: "progress",
+			assigneeId: "pico",
+			area: "Backend",
+			description: "Session events change shape without a version, leaving older clients guessing.",
+			acceptance: "Every event carries a version; an older client ignores unknown fields.",
+		},
+		{
+			id: 119,
+			type: "fix",
+			title: "Keep the activity dot in sync with agent state",
+			status: "progress",
+			assigneeId: "echo",
+			area: "Observability",
+			description: "The dot can stay green after an agent has stopped.",
+			acceptance: "The dot follows status within one update; idle shows within two seconds of the last event.",
+		},
+		{
+			id: 118,
+			type: "fix",
+			title: "Prevent cross-workspace search results",
+			status: "review",
+			assigneeId: "onyx",
+			area: "Security",
+			description: "A slow response can show results from the previous workspace.",
+			acceptance: "Drop late results from another workspace; prove it with a delayed response.",
+			attention: "A slow response can show results from the previous workspace. Check the fix before release.",
+		},
+		{
+			id: 117,
+			type: "feature",
+			title: "Preview a workspace before switching",
+			status: "review",
+			assigneeId: "vela",
+			area: "UI",
+			description: "Switching blind costs a round trip when it is the wrong workspace.",
+			acceptance:
+				"Hovering a workspace shows its open sessions and recent activity; the preview does not switch to it.",
+		},
+		{
+			id: 116,
+			type: "bug",
+			title: "Reopened sessions lose scroll position",
+			status: "review",
+			assigneeId: "luma",
+			area: "Quality",
+			description: "Reopening a session jumps to the newest message instead of where the reader left it.",
+			acceptance: "Reopen at the last read position; a new message still shows the new-message marker.",
+		},
+		{
+			id: 115,
+			type: "fix",
+			title: "Keep approval notices after restart",
+			status: "done",
+			assigneeId: "rune",
+			area: "Inbox",
+			description: "Approval notices disappear from the inbox after a restart.",
+			acceptance: "A notice survives a restart; resolving it removes it once.",
+		},
+		{
+			id: 114,
+			type: "feature",
+			title: "Add compact department views",
+			status: "done",
+			assigneeId: "kite",
+			area: "Organisation",
+			description: "Departments with many teams push the rest of the org chart out of view.",
+			acceptance: "A department folds to its lead and pattern; folding all shows the Expand all control.",
+		},
+		{
+			id: 113,
+			type: "fix",
+			title: "Reduce motion for active agent indicators",
+			status: "done",
+			assigneeId: "nova",
+			area: "Accessibility",
+			description: "The pulsing activity dot keeps animating for readers who asked for reduced motion.",
+			acceptance: "No pulse under prefers-reduced-motion; state is still readable from the static dot.",
+		},
+	],
+
+	activities: [
+		{ time: "10:42", text: "Onyx started the workspace isolation review.", workId: 118 },
+		{ time: "10:18", text: "Vela shared the mobile workspace preview.", workId: 117 },
+		{ time: "09:56", text: "Rune verified approval notices survive a restart.", workId: 115 },
+		{ time: "09:24", text: "Kite shipped collapsible department views.", workId: 114 },
+	],
+
+	messages: [
+		{
+			id: "sage-58-request",
+			from: "Sage",
+			blocks: [
+				{
+					kind: "p",
+					text: "#58 passed the additional verification. I've submitted the activation request.",
+				},
+				{
+					kind: "p",
+					text: "Two independent upgrade and rollback rehearsals preserved all register records, assignments, permissions and disabled tools.",
+				},
+				{
+					kind: "p",
+					text: "The code-only rollout requires no database migration or new offline backup. Existing partner tools will remain available. Enabling the new independent Organisation tools is a separate decision.",
+				},
+				{
+					kind: "rec",
+					label: "Recommendation:",
+					text: "Approve #58 activation in Work.",
+				},
+			],
+		},
+		{
+			id: "sage-58-done",
+			from: "Sage",
+			blocks: [
+				{ kind: "p", text: "#58 is complete and live. Activation approval verified." },
+				{
+					kind: "bullets",
+					items: [
+						"Executive Hub rollout 105 succeeded.",
+						"All 60 Work cards, 32 Decisions and employee associations were preserved.",
+						"Existing permissions and partner tools remain unchanged.",
+						"No reported plugin errors.",
+						"Clean commit 8d936f2.",
+					],
+				},
+				{
+					kind: "p",
+					text: "Organisation now operates independently of Work. The new dedicated agent tools remain disabled pending separate approval.",
+				},
+				{ kind: "next", text: "Next: #59 — Flexible employee identities and roles." },
+			],
+		},
+	],
+
+	decisions: [
+		{
+			id: "D-058",
+			title: "Activate the independent Organisation tools",
+			status: "approved",
+			ownerId: "sage",
+			date: "Dec 29",
+			summary: "Approved after rollout 105 and two independent upgrade and rollback rehearsals.",
+			workId: 58,
+		},
+		{
+			id: "D-104",
+			title: "Keep the mobile pilot to three teams",
+			status: "approved",
+			ownerId: "tino",
+			date: "Dec 29",
+			summary: "Hold the wider rollout until reconnecting twice delivers only one message.",
+			workId: 121,
+		},
+		{
+			id: "D-121",
+			title: "Hold the wider mobile rollout",
+			status: "pending",
+			ownerId: "sol",
+			date: "Dec 29",
+			summary: "Keep the pilot to three teams until the duplicate-send fix is verified on a slow connection.",
+			workId: 121,
+		},
+		{
+			id: "D-118",
+			title: "Release 2.4 only after workspace isolation is verified",
+			status: "pending",
+			ownerId: "onyx",
+			date: "Dec 29",
+			summary: "A delayed search response must not return results from the previous workspace.",
+			workId: 118,
+		},
+		{
+			id: "D-122",
+			title: "Approve the workspace switcher design",
+			status: "pending",
+			ownerId: "nova",
+			date: "Dec 29",
+			summary: "Luma will check that drafts stay with their workspace before the change leaves Review.",
+			workId: 122,
+		},
+		{
+			id: "D-059",
+			title: "Flexible employee identities and roles",
+			status: "pending",
+			ownerId: "sage",
+			date: "Dec 29",
+			summary: "Next after #58: let one agent hold roles in more than one team without sharing a session.",
+			workId: 59,
+		},
+		{
+			id: "D-125",
+			title: "Put agent handoffs on the org chart",
+			status: "approved",
+			ownerId: "vale",
+			date: "Dec 28",
+			summary: "Go ahead for 2.4; patterns highlight their collaborators and step labels.",
+			workId: 125,
+		},
+		{
+			id: "D-114",
+			title: "Fold departments to their lead and pattern",
+			status: "approved",
+			ownerId: "kite",
+			date: "Dec 28",
+			summary: "Compact department views shipped in 2.4.",
+			workId: 114,
+		},
+		{
+			id: "D-115",
+			title: "Keep approval notices after restart",
+			status: "approved",
+			ownerId: "rune",
+			date: "Dec 28",
+			summary: "Verified in Review; the notice survives a restart and resolves once.",
+			workId: 115,
+		},
+		{
+			id: "D-113",
+			title: "Reduce motion for active agent indicators",
+			status: "approved",
+			ownerId: "nova",
+			date: "Dec 28",
+			summary: "Activity dots stay static under prefers-reduced-motion.",
+			workId: 113,
+		},
+		{
+			id: "D-120",
+			title: "Version the session event API",
+			status: "pending",
+			ownerId: "pico",
+			date: "Dec 28",
+			summary: "Add a version to every event so older clients can ignore unknown fields safely.",
+			workId: 120,
+		},
+	],
+
+	inbox: [
+		{
+			id: "in-1",
+			kind: "approval",
+			fromId: "onyx",
+			text: "Workspace isolation review is ready. Check the fix before release.",
+			time: "10:42",
+			workId: 118,
+		},
+		{
+			id: "in-2",
+			kind: "update",
+			fromId: "sage",
+			text: "#58 activation approved. Rollout 105 is live; all records and permissions were preserved.",
+			time: "10:20",
+		},
+		{
+			id: "in-3",
+			kind: "approval",
+			fromId: "sol",
+			text: "Mobile sync fix is ready for a decision on the wider pilot.",
+			time: "10:06",
+			workId: 121,
+		},
+		{
+			id: "in-4",
+			kind: "update",
+			fromId: "luma",
+			text: "Requested a second check of the mobile sync fix on a slow connection.",
+			time: "09:58",
+			workId: 121,
+		},
+		{
+			id: "in-5",
+			kind: "update",
+			fromId: "iris",
+			text: "Council reviewed the 2.4 scope; three items moved to Proposed.",
+			time: "09:30",
+		},
+		{
+			id: "in-6",
+			kind: "update",
+			fromId: "atlas",
+			text: "Maker-checker queue has one item waiting on Luma.",
+			time: "09:12",
+		},
+	],
+};
+
+/** Returns the demo document with one decision's status changed. Pure, so the server can test it. */
+export function withDecision(data: HubData, id: string, status: DecisionStatus): HubData {
+	let found = false;
+	const decisions = data.decisions.map((decision) => {
+		if (decision.id !== id) return decision;
+		found = true;
+		return { ...decision, status };
+	});
+	if (!found) throw new Error(`No decision ${id}.`);
+	return { ...data, decisions };
+}
