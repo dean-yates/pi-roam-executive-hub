@@ -19,8 +19,16 @@ import styles from "./hub.module.css";
 import { ScreenHead } from "./hub-chrome.tsx";
 import type { NavigableProps } from "./ui-types.ts";
 
-export function OverviewScreen({ data, onTab }: NavigableProps) {
+export function OverviewScreen({
+	data,
+	onTab,
+	onWorkId,
+}: NavigableProps & { readonly onWorkId: (id: number) => void }) {
 	const agents = byId(data);
+	const executiveAgents = data.employees.filter(
+		(employee) =>
+			employee.human !== true && !data.departments.some((department) => department.id === employee.departmentId),
+	);
 	const counts = statusCounts(data);
 	const attention = data.attentionIds.flatMap((id) => {
 		const item = data.workItems.find((candidate) => candidate.id === id);
@@ -48,7 +56,7 @@ export function OverviewScreen({ data, onTab }: NavigableProps) {
 						</div>
 						<ul className={styles.attentionList}>
 							{attention.map((item) => (
-								<AttentionRow key={item.id} data={data} item={item} onOpen={() => onTab("work")} />
+								<AttentionRow key={item.id} data={data} item={item} onOpen={() => onWorkId(item.id)} />
 							))}
 						</ul>
 					</section>
@@ -63,22 +71,25 @@ export function OverviewScreen({ data, onTab }: NavigableProps) {
 							</button>
 						</div>
 						<ul className={styles.activityList}>
-							{data.activities.map((activity) => (
-								<li key={`${activity.time}-${activity.text}`} className={styles.activityRow}>
-									<span className={styles.activityTime}>{activity.time}</span>
-									<span className={styles.activityText}>{activity.text}</span>
-									{activity.workId !== undefined && (
-										<button
-											type="button"
-											className={styles.activityId}
-											onClick={() => onTab("work")}
-											aria-label={`Open work item ${activity.workId}`}
-										>
-											#{activity.workId}
-										</button>
-									)}
-								</li>
-							))}
+							{data.activities.map((activity) => {
+								const workId = activity.workId;
+								return (
+									<li key={`${activity.time}-${activity.text}`} className={styles.activityRow}>
+										<span className={styles.activityTime}>{activity.time}</span>
+										<span className={styles.activityText}>{activity.text}</span>
+										{workId !== undefined && (
+											<button
+												type="button"
+												className={styles.activityId}
+												onClick={() => onWorkId(workId)}
+												aria-label={`Open work item ${workId}`}
+											>
+												#{workId}
+											</button>
+										)}
+									</li>
+								);
+							})}
 						</ul>
 					</section>
 				</div>
@@ -157,7 +168,7 @@ export function OverviewScreen({ data, onTab }: NavigableProps) {
 							</span>
 						</div>
 
-						<ul className={styles.deptActivityList}>
+						<ul>
 							{data.departments.map((department) => {
 								const lead = agents.get(department.leadId);
 								const members = membersOfDepartment(data, department.id);
@@ -189,18 +200,33 @@ export function OverviewScreen({ data, onTab }: NavigableProps) {
 									</li>
 								);
 							})}
-							<li className={styles.deptActivityRow}>
-								<div>
-									<div className={styles.deptActivityName}>Executive office</div>
-									<div className={styles.deptActivityLead}>Sage · Founding Partner</div>
-								</div>
-								<div className={styles.deptActivityRight}>
-									<span className={styles.bricks} aria-hidden="true">
-										<span className={`${styles.brick} ${styles.brickWorking}`} />
-									</span>
-									<span className={styles.deptActivityCount}>1</span>
-								</div>
-							</li>
+							{executiveAgents.length > 0 && (
+								<li className={styles.deptActivityRow}>
+									<div>
+										<div className={styles.deptActivityName}>Executive office</div>
+										<div className={styles.deptActivityLead}>
+											{executiveAgents.map((member) => `${member.name} · ${member.role}`).join(" · ")}
+										</div>
+									</div>
+									<div className={styles.deptActivityRight}>
+										<span className={styles.bricks} aria-hidden="true">
+											{executiveAgents.map((member) => (
+												<span
+													key={member.id}
+													className={`${styles.brick} ${
+														{
+															working: styles.brickWorking,
+															review: styles.brickReview,
+															idle: styles.brickIdle,
+														}[member.status]
+													}`}
+												/>
+											))}
+										</span>
+										<span className={styles.deptActivityCount}>{executiveAgents.length}</span>
+									</div>
+								</li>
+							)}
 						</ul>
 					</section>
 				</div>
@@ -262,10 +288,12 @@ function AttentionRow({
 				type="button"
 				className={styles.attentionHit}
 				aria-label={`${item.title}: open on the work board`}
+				aria-expanded={shown}
+				aria-controls={`work-pop-${item.id}`}
 				onClick={onOpen}
 			/>
 			{shown && (
-				<div className={styles.workPop} role="tooltip">
+				<div className={styles.workPop} id={`work-pop-${item.id}`}>
 					<div className={styles.workPopHead}>
 						<span className={styles.workPopMeta}>
 							#{item.id} · {TYPE_LABELS[item.type]} · {item.area}

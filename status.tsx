@@ -9,12 +9,11 @@ export const STATUS_LABEL: Record<HubStatus, string> = {
 	idle: "Idle",
 };
 
-export function StatusDot({ status, label }: { readonly status: HubStatus; readonly label?: boolean }) {
+export function StatusDot({ status }: { readonly status: HubStatus }) {
 	const dot = { working: styles.dotWorking, review: styles.dotReview, idle: styles.dotIdle }[status];
 	return (
 		<span className={styles.status}>
 			<span className={`${styles.dot} ${dot}`} aria-hidden="true" />
-			{label === true && <span className={styles.statusLabel}>{STATUS_LABEL[status]}</span>}
 			<span className={styles.srOnly}>{STATUS_LABEL[status]}</span>
 		</span>
 	);

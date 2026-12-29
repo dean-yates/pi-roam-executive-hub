@@ -9,16 +9,19 @@ export function SagePanel({
 	data,
 	onClose,
 	onApprovals,
+	modal = false,
 }: {
 	readonly data: HubData;
 	readonly onClose: () => void;
 	readonly onApprovals: () => void;
+	/** Narrow screens show the pane as a fixed drawer: announce it as a dialog. */
+	readonly modal?: boolean;
 }) {
 	const [draft, setDraft] = useState("");
 	const [sent, setSent] = useState(false);
 
-	return (
-		<aside className={styles.sagePanel} aria-label="Ask Sage">
+	const body = (
+		<>
 			<div className={styles.sageHead}>
 				<div className={styles.sageTitle}>
 					<span className={styles.sparkle}>✦</span> Ask Sage
@@ -62,7 +65,13 @@ export function SagePanel({
 					</output>
 				)}
 				<div className={styles.sageComposer}>
-					<button type="button" className={styles.sagePlus} aria-label="Attach a file">
+					<button
+						type="button"
+						className={styles.sagePlus}
+						aria-label="Attach a file (demo only)"
+						title="Demo only: attachments are not connected"
+						onClick={() => setSent(true)}
+					>
 						+
 					</button>
 					<input
@@ -76,8 +85,23 @@ export function SagePanel({
 						aria-label="Message Pi"
 					/>
 					<span className={styles.sageWeek}>Wk 1%</span>
-					<button type="button" className={styles.sageMic} aria-label="Dictate">
+					<button
+						type="button"
+						className={styles.sageMic}
+						aria-label="Dictate (demo only)"
+						title="Demo only: dictation is not connected"
+						onClick={() => setSent(true)}
+					>
 						<MicIcon />
+					</button>
+					<button
+						type="submit"
+						className={styles.sageSend}
+						aria-label="Send"
+						title="Send"
+						disabled={draft.trim().length === 0}
+					>
+						↑
 					</button>
 				</div>
 				<div className={styles.sageFoot}>
@@ -87,6 +111,15 @@ export function SagePanel({
 					<span className={styles.sageCost}>↗ $152</span>
 				</div>
 			</form>
+		</>
+	);
+	return modal ? (
+		<div className={styles.sagePanel} role="dialog" aria-modal="true" aria-label="Ask Sage">
+			{body}
+		</div>
+	) : (
+		<aside className={styles.sagePanel} aria-label="Ask Sage">
+			{body}
 		</aside>
 	);
 }

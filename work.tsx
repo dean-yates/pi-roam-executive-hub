@@ -116,20 +116,23 @@ export function WorkScreen({ data, initialQuery = "" }: NavigableProps & { reado
 
 function WorkCard({ item, assignee }: { readonly item: HubWorkItem; readonly assignee: string }) {
 	return (
-		<article
-			className={styles.workCard}
-			data-work-id={item.id}
-			title={`${item.description} Acceptance check: ${item.acceptance}`}
-		>
-			<div className={styles.workCardTop}>
-				<span className={`${styles.workType} ${TYPE_TONE[item.type]}`}>{TYPE_LABELS[item.type]}</span>
-				<span className={styles.workId}>#{item.id}</span>
+		<details className={styles.workCard} data-work-id={item.id}>
+			<summary className={styles.workSummary}>
+				<span className={styles.workCardTop}>
+					<span className={`${styles.workType} ${TYPE_TONE[item.type]}`}>{TYPE_LABELS[item.type]}</span>
+					<span className={styles.workId}>#{item.id}</span>
+				</span>
+				<span className={styles.workTitle}>{item.title}</span>
+				<span className={styles.workFoot}>
+					<span>{assignee}</span>
+					<span>{item.area}</span>
+				</span>
+			</summary>
+			<div className={styles.workDetail}>
+				<p>{item.description}</p>
+				<div className={styles.workPopLabel}>ACCEPTANCE CHECK</div>
+				<p>{item.acceptance}</p>
 			</div>
-			<h3 className={styles.workTitle}>{item.title}</h3>
-			<div className={styles.workFoot}>
-				<span>{assignee}</span>
-				<span>{item.area}</span>
-			</div>
-		</article>
+		</details>
 	);
 }

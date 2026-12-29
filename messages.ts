@@ -8,5 +8,6 @@ export const messages = executiveHubPlugin.messages({
 		view: "Hub",
 		tickRead: "Read",
 		tickEdit: "Decide",
+		tickManage: "Reset demo data",
 	},
 });

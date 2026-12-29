@@ -1,14 +1,15 @@
 // The hub view in a page of a real browser on a real Pi: the overview reads the demo, the tabs
-// switch screens, a pattern lights its collaborators and writes their steps, the directory lists
-// everyone, and approving a pending decision writes through the hub's own method.
+// switch screens, a pattern lights its collaborators and writes their steps, search finds teams,
+// the directory lists everyone, a decision writes and the reset restores it. A reader without
+// Edit cannot decide or reset, and a phone opens with Ask Sage closed.
 import assert from "node:assert/strict";
 import { it } from "node:test";
 import { componentPage } from "@earendil-works/pi-roam/v1/testing/component";
 import { waitFor } from "@testing-library/dom";
 import { HubKind, HubView } from "../contract.ts";
 
-it("shows the briefing, the board, the org chart and decides a pending decision", async () => {
-	const page = await componentPage({ as: "editor" });
+it("tours the hub as an admin: board, org chart, search, decisions and reset", async () => {
+	const page = await componentPage({ as: "admin" });
 	const hub = await page.make(HubKind, { name: "Executive Hub" });
 	page.show(hub, HubView);
 
@@ -30,6 +31,13 @@ it("shows the briefing, the board, the org chart and decides a pending decision"
 		assert.equal(document.querySelectorAll("[data-executive-hub] [data-work-id]").length, 16, "all again"),
 	);
 
+	// A card opens to show its description and acceptance check, without a hover.
+	const workCard = document.querySelector<HTMLDetailsElement>('[data-work-id="128"]');
+	assert.ok(workCard !== null, "card #128 is on the board");
+	await page.user.click(workCard.querySelector("summary")!);
+	await waitFor(() => assert.match(workCard.textContent ?? "", /ACCEPTANCE CHECK/, "the card opens its check"));
+	assert.equal(workCard.open, true);
+
 	// Organisation: the counts, four departments, and hovering a pattern labels its steps.
 	await page.user.click(page.screen.getByRole("button", { name: "Organisation" }));
 	await page.screen.findByRole("heading", { name: "Organisation" });
@@ -40,6 +48,19 @@ it("shows the briefing, the board, the org chart and decides a pending decision"
 	await page.screen.findByText("2 · Product analysis");
 	await page.screen.findByText("3 · Strategy");
 
+	// Search finds a team by its name, not only a person.
+	const orgSearch = page.screen.getByLabelText("Find agent or team");
+	await page.user.type(orgSearch, "Frontend");
+	await waitFor(() =>
+		assert.equal(document.querySelectorAll("[data-executive-hub] [data-department]").length, 1, "one department"),
+	);
+	assert.match(document.body.textContent ?? "", /Frontend/, "the team is shown");
+	assert.match(document.body.textContent ?? "", /Nova/, "its members are shown");
+	await page.user.clear(orgSearch);
+	await waitFor(() =>
+		assert.equal(document.querySelectorAll("[data-executive-hub] [data-department]").length, 4, "all departments"),
+	);
+
 	// A name opens that agent's assignments on the board.
 	await page.user.click(page.screen.getByRole("button", { name: "Sol: see assignments" }));
 	await page.screen.findByRole("heading", { name: "Work" });
@@ -48,13 +69,17 @@ it("shows the briefing, the board, the org chart and decides a pending decision"
 	await page.user.click(page.screen.getByRole("button", { name: "Organisation" }));
 	await page.screen.findByRole("heading", { name: "Organisation" });
 
-	// The directory lists the people and the office.
+	// The directory lists the people and the office, and its rows open assignments too.
 	await page.user.click(page.screen.getByRole("button", { name: "Directory" }));
 	await waitFor(() =>
 		assert.equal(document.querySelectorAll("[data-executive-hub] [data-person]").length, 22, "everyone"),
 	);
 	const tinoRow = document.querySelector<HTMLElement>('[data-person="tino"]');
 	assert.match(tinoRow?.textContent ?? "", /Tino Wening/, "the directory lists the CEO");
+	assert.equal(tinoRow?.tagName, "BUTTON", "a directory row is a button");
+	await page.user.click(page.screen.getByRole("button", { name: "Sol: see assignments" }));
+	await page.screen.findByRole("heading", { name: "Work" });
+	await page.screen.findByText("1 of 16");
 
 	// Decisions: approving a pending one writes and the card follows.
 	await page.user.click(page.screen.getByRole("button", { name: "Decisions" }));
@@ -65,4 +90,55 @@ it("shows the briefing, the board, the org chart and decides a pending decision"
 	assert.ok(approve !== undefined, "a pending decision offers Approve");
 	await page.user.click(approve);
 	await waitFor(() => assert.match(card.textContent ?? "", /Approved/, "the card becomes Approved"));
+
+	// Reset asks once, restores the seeded pending decision, and the row comes back.
+	await page.user.click(page.screen.getByRole("button", { name: "Things" }));
+	await page.screen.findByRole("heading", { name: "Things" });
+	await page.user.click(page.screen.getByRole("button", { name: "Reset demo data" }));
+	await page.user.click(page.screen.getByRole("button", { name: "Confirm reset" }));
+	await page.screen.findByRole("button", { name: "Reset demo data" });
+	await page.user.click(page.screen.getByRole("button", { name: "Decisions" }));
+	await page.screen.findByRole("heading", { name: "Decisions" });
+	await waitFor(() => {
+		const fresh = document.querySelector<HTMLElement>('[data-decision="D-121"]');
+		assert.match(fresh?.textContent ?? "", /Pending/, "reset returns D-121 to Pending");
+	});
+});
+
+it("keeps Ask Sage closed on a phone until asked, as a dialog that Escape closes", async () => {
+	const page = await componentPage({ as: "admin", viewport: { width: 390, height: 844, phone: true } });
+	const hub = await page.make(HubKind, { name: "Executive Hub" });
+	page.show(hub, HubView);
+	await page.screen.findByRole("heading", { name: "pi-roam-ing" });
+	assert.equal(document.querySelector('aside[aria-label="Ask Sage"]'), null, "closed by default on a phone");
+	await page.user.click(page.screen.getByRole("button", { name: /Ask Sage/ }));
+	await waitFor(() =>
+		assert.ok(document.querySelector('[role="dialog"][aria-label="Ask Sage"]') !== null, "the drawer opens"),
+	);
+	await page.user.keyboard("{Escape}");
+	await waitFor(() =>
+		assert.equal(document.querySelector('[role="dialog"][aria-label="Ask Sage"]'), null, "Escape closes it"),
+	);
+});
+
+it("keeps a reader without Edit or Admin from deciding or resetting", async () => {
+	const page = await componentPage({ as: "viewer" });
+	const hub = await page.make(HubKind, { name: "Executive Hub" });
+	page.show(hub, HubView);
+	await page.screen.findByRole("heading", { name: "pi-roam-ing" });
+	await page.user.click(page.screen.getByRole("button", { name: "Decisions" }));
+	await page.screen.findByRole("heading", { name: "Decisions" });
+	assert.equal(
+		[...document.querySelectorAll("button")].some((button) => button.textContent?.trim() === "Approve"),
+		false,
+		"a viewer sees no Approve",
+	);
+	assert.match(document.body.textContent ?? "", /Read only\./, "the screen says it is read only");
+	await page.user.click(page.screen.getByRole("button", { name: "Things" }));
+	await page.screen.findByRole("heading", { name: "Things" });
+	assert.equal(
+		[...document.querySelectorAll("button")].some((button) => button.textContent?.trim() === "Reset demo data"),
+		false,
+		"a viewer sees no Reset",
+	);
 });

@@ -17,6 +17,8 @@ export interface WithDecide extends NavigableProps {
 	readonly onDecide: DecideFn;
 	readonly pendingDecision: string | null;
 	readonly canDecide: boolean;
+	/** Another write (a decision or a reset) is out: every action waits. */
+	readonly busy: boolean;
 }
 
 export interface OrganisationProps extends NavigableProps {

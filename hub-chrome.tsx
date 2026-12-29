@@ -54,9 +54,9 @@ export function TopBar({
 					<span className={styles.sparkle}>✦</span> Ask Sage
 				</button>
 				<span className={styles.user}>Tino Wening</span>
-				<button type="button" className={styles.backThings} onClick={() => onTab("things")}>
+				<a className={styles.backThings} href="/?app=pi.coding.app">
 					Back to Things <span aria-hidden="true">×</span>
-				</button>
+				</a>
 			</div>
 		</header>
 	);

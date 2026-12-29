@@ -751,14 +751,53 @@ export const DEMO_HUB: HubData = {
 	],
 };
 
-/** Returns the demo document with one decision's status changed. Pure, so the server can test it. */
+/**
+ * Returns the document with one pending decision's status changed. Pure, so the server can test
+ * it. Unknown decisions and decisions that already have an outcome are refused.
+ */
 export function withDecision(data: HubData, id: string, status: DecisionStatus): HubData {
-	let found = false;
-	const decisions = data.decisions.map((decision) => {
-		if (decision.id !== id) return decision;
-		found = true;
-		return { ...decision, status };
-	});
-	if (!found) throw new Error(`No decision ${id}.`);
+	const current = data.decisions.find((decision) => decision.id === id);
+	if (current === undefined) throw new Error(`No decision ${id}.`);
+	if (current.status !== "pending") throw new Error(`Decision ${id} is already ${current.status}.`);
+	if (status === "pending") throw new Error("A decision's outcome must be approved or declined.");
+	const decisions = data.decisions.map((decision) => (decision.id === id ? { ...decision, status } : decision));
 	return { ...data, decisions };
+}
+
+const COLLECTIONS = [
+	"departments",
+	"teams",
+	"employees",
+	"patternMembers",
+	"workItems",
+	"activities",
+	"messages",
+	"decisions",
+	"inbox",
+] as const;
+
+/** Reads a stored document and checks the shape every screen depends on. Throws a readable message. */
+export function parseHubData(raw: string): HubData {
+	let value: unknown;
+	try {
+		value = JSON.parse(raw);
+	} catch {
+		throw new Error("The hub's document is not valid JSON.");
+	}
+	if (typeof value !== "object" || value === null || Array.isArray(value)) {
+		throw new Error("The hub's document is not an object.");
+	}
+	const record = value as Record<string, unknown>;
+	for (const key of COLLECTIONS) {
+		if (!Array.isArray(record[key])) throw new Error(`The hub's document is missing ${key}.`);
+	}
+	if (typeof record.company !== "string" || typeof record.release !== "string") {
+		throw new Error("The hub's document is missing the company details.");
+	}
+	if (!Array.isArray(record.attentionIds)) throw new Error("The hub's document is missing attentionIds.");
+	const briefing = record.briefing as Record<string, unknown> | null | undefined;
+	if (typeof briefing !== "object" || briefing === null || typeof briefing.text !== "string") {
+		throw new Error("The hub's document is missing the briefing.");
+	}
+	return value as HubData;
 }

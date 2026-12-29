@@ -1,12 +1,12 @@
 // The hub kind on the server: the demo document is readable, a person with Edit decides a pending
-// decision (and everyone holding the document follows), and a reader without Edit cannot.
+// decision, an Admin resets the demo, and neither is available to someone without those ticks.
 import assert from "node:assert/strict";
 import { afterEach, beforeEach, it } from "node:test";
 import { fileURLToPath } from "node:url";
 import { BACKGROUND_CONTEXT as context, until } from "@earendil-works/pi-roam/v1";
 import { type KindServer, kindServer, within } from "@earendil-works/pi-roam/v1/testing";
 import { HubKind } from "../contract.ts";
-import { DEMO_HUB, type HubData, withDecision } from "../data.ts";
+import { DEMO_HUB, type HubData, parseHubData, withDecision } from "../data.ts";
 import { executiveHubPlugin } from "../plugin.ts";
 import hubServer from "../server.ts";
 
@@ -24,7 +24,7 @@ it("serves the demo company as one readable document", async () => {
 	await k.role(k.pi, hub, { kind: "person", person: ann.person }, "viewer");
 	await k.holding(ann, k.pi, hub, async (ref, ctx) => {
 		await until(ref.data!, (value) => value.includes("pi-roam-ing"), within("the document", ctx));
-		const data = JSON.parse(ref.data!.value) as HubData;
+		const data = parseHubData(ref.data!.value);
 		assert.equal(data.employees.length, 22, "21 agents and one human");
 		assert.equal(data.employees.filter((employee) => employee.human === true).length, 1);
 		assert.equal(data.departments.length, 4);
@@ -38,11 +38,11 @@ it("serves the demo company as one readable document", async () => {
 	});
 });
 
-it("lets a person with Edit decide a pending decision and everyone follows", async () => {
-	const editor = await k.person("Ada");
+it("lets an Admin decide and reset, follows on every hold, and refuses repeats and unknown ids", async () => {
+	const admin = await k.person("Ada");
 	const reader = await k.person("Vic");
 	const hub = await k.thingIn(k.pi, "Executive Hub");
-	await k.role(k.pi, hub, { kind: "person", person: editor.person }, "editor");
+	await k.role(k.pi, hub, { kind: "person", person: admin.person }, "admin");
 	await k.role(k.pi, hub, { kind: "person", person: reader.person }, "viewer");
 
 	await k.holding(reader, k.pi, hub, async (ref, ctx) => {
@@ -50,7 +50,7 @@ it("lets a person with Edit decide a pending decision and everyone follows", asy
 		const read = async () =>
 			(JSON.parse(ref.data!.value) as HubData).decisions.find((decision) => decision.id === "D-121");
 		assert.equal((await read())?.status, "pending", "pending before the decision");
-		await k.holding(editor, k.pi, hub, async (editRef, editCtx) => {
+		await k.holding(admin, k.pi, hub, async (editRef, editCtx) => {
 			await editRef.decide!({ id: "D-121", outcome: "approved" }, editCtx);
 		});
 		await until(
@@ -59,7 +59,23 @@ it("lets a person with Edit decide a pending decision and everyone follows", asy
 				(JSON.parse(value) as HubData).decisions.find((decision) => decision.id === "D-121")?.status === "approved",
 			within("the decision follows for the reader", ctx),
 		);
-		await k.holding(editor, k.pi, hub, async (editRef, editCtx) => {
+
+		// A decision is only decided once; an unknown id is refused as an invalid argument.
+		await k.holding(admin, k.pi, hub, async (editRef, editCtx) => {
+			await assert.rejects(
+				async () => {
+					await editRef.decide!({ id: "D-121", outcome: "declined" }, editCtx);
+				},
+				/already approved/,
+				"a decided decision cannot be decided again",
+			);
+			await assert.rejects(
+				async () => {
+					await editRef.decide!({ id: "D-999", outcome: "approved" }, editCtx);
+				},
+				/no decision D-999/,
+				"an unknown decision is refused",
+			);
 			await editRef.reset!(editCtx);
 		});
 		await until(
@@ -71,16 +87,23 @@ it("lets a person with Edit decide a pending decision and everyone follows", asy
 	});
 });
 
-it("keeps a reader without Edit from deciding", async () => {
+it("gives an Editor decide but not reset, and a viewer neither", async () => {
+	const editor = await k.person("Ada");
 	const reader = await k.person("Vic");
 	const hub = await k.thingIn(k.pi, "Executive Hub");
+	await k.role(k.pi, hub, { kind: "person", person: editor.person }, "editor");
 	await k.role(k.pi, hub, { kind: "person", person: reader.person }, "viewer");
+	await k.holding(editor, k.pi, hub, async (ref) => {
+		assert.notEqual(ref.decide, undefined, "an Editor gets decide");
+		assert.equal(ref.reset, undefined, "an Editor does not get reset");
+	});
 	await k.holding(reader, k.pi, hub, async (ref) => {
 		assert.equal(ref.decide, undefined, "no Edit, no decide");
+		assert.equal(ref.reset, undefined, "no Admin, no reset");
 	});
 });
 
-it("withDecision changes only the named decision", () => {
+it("withDecision changes only a pending decision, and only the named one", () => {
 	const next = withDecision(DEMO_HUB, "D-118", "declined");
 	assert.equal(next.decisions.find((decision) => decision.id === "D-118")?.status, "declined");
 	assert.equal(
@@ -91,4 +114,16 @@ it("withDecision changes only the named decision", () => {
 	assert.equal(next.decisions.length, DEMO_HUB.decisions.length);
 	assert.equal(next.workItems.length, DEMO_HUB.workItems.length);
 	assert.throws(() => withDecision(DEMO_HUB, "D-999", "approved"), /No decision D-999/);
+	assert.throws(() => withDecision(DEMO_HUB, "D-058", "declined"), /already approved/);
+	assert.throws(() => withDecision(DEMO_HUB, "D-121", "pending"), /must be approved or declined/);
+});
+
+it("reads a stored document only when its shape is right", () => {
+	assert.deepEqual(parseHubData(JSON.stringify(DEMO_HUB)), DEMO_HUB);
+	assert.throws(() => parseHubData("not json"), /not valid JSON/);
+	assert.throws(() => parseHubData("[]"), /not an object/);
+	const missing = { ...DEMO_HUB, workItems: undefined };
+	assert.throws(() => parseHubData(JSON.stringify(missing)), /missing workItems/);
+	const noBriefing = { ...DEMO_HUB, briefing: null };
+	assert.throws(() => parseHubData(JSON.stringify(noBriefing)), /missing the briefing/);
 });

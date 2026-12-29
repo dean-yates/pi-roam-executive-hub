@@ -31,12 +31,8 @@ export function OrganisationScreen({ data, onAssignments }: OrganisationProps) {
 	const people = useMemo(() => byId(data), [data]);
 	const counts = statusCounts(data);
 	const needle = query.trim().toLowerCase();
-
-	const matches = (employee: HubEmployee) =>
-		needle.length === 0 ||
-		employee.name.toLowerCase().includes(needle) ||
-		employee.role.toLowerCase().includes(needle) ||
-		employee.departmentId.toLowerCase().includes(needle);
+	const matches = (employee: HubEmployee) => matchesPerson(data, employee, needle);
+	const humans = data.employees.filter((employee) => employee.human === true).length;
 
 	const departmentHasMatch = (departmentId: string) =>
 		needle.length === 0 || membersOfDepartment(data, departmentId).some(matches);
@@ -58,7 +54,7 @@ export function OrganisationScreen({ data, onAssignments }: OrganisationProps) {
 							<b>{agentCount(data)}</b> agents
 						</span>
 						<span>
-							<b>1</b> human
+							<b>{humans}</b> {humans === 1 ? "human" : "humans"}
 						</span>
 					</div>
 					<div className={styles.orgTools}>
@@ -169,7 +165,7 @@ export function OrganisationScreen({ data, onAssignments }: OrganisationProps) {
 					</div>
 				</>
 			) : (
-				<Directory data={data} query={needle} />
+				<Directory data={data} query={needle} onAssignments={onAssignments} />
 			)}
 		</>
 	);
@@ -226,7 +222,7 @@ function DepartmentCard({
 	const visibleTeams = teams
 		.map((team) => ({ team, members: membersOfTeam(data, team.id).filter(matches) }))
 		.filter(({ members: teamMembers }) => teamMembers.length > 0 || query.length === 0);
-	const leadVisible = matches(lead ?? ({} as HubEmployee));
+	const leadVisible = lead === undefined || query.length === 0 || matches(lead);
 
 	return (
 		<article
@@ -327,31 +323,51 @@ function DepartmentCard({
 	);
 }
 
-function Directory({ data, query }: { readonly data: HubData; readonly query: string }) {
-	const rows = data.employees.filter(
-		(employee) =>
-			query.length === 0 ||
-			employee.name.toLowerCase().includes(query) ||
-			employee.role.toLowerCase().includes(query) ||
-			employee.departmentId.toLowerCase().includes(query),
+/** One predicate for both views: a person matches on their name, role, team or department. */
+function matchesPerson(data: HubData, employee: HubEmployee, needle: string): boolean {
+	if (needle.length === 0) return true;
+	const team = employee.teamId === null ? undefined : data.teams.find((item) => item.id === employee.teamId);
+	const department = data.departments.find((item) => item.id === employee.departmentId);
+	return [employee.name, employee.role, employee.departmentId, team?.name ?? "", department?.name ?? ""].some((text) =>
+		text.toLowerCase().includes(needle),
 	);
+}
+
+function Directory({
+	data,
+	query,
+	onAssignments,
+}: {
+	readonly data: HubData;
+	readonly query: string;
+	readonly onAssignments: (name: string) => void;
+}) {
+	const rows = data.employees.filter((employee) => matchesPerson(data, employee, query));
 	return (
 		<div className={styles.directory}>
 			{rows.length === 0 ? (
 				<div className={styles.boardEmpty}>No one matches “{query}”.</div>
 			) : (
-				<ul className={styles.directoryList}>
+				<ul>
 					{rows.map((employee) => {
 						const department = data.departments.find((item) => item.id === employee.departmentId);
 						return (
-							<li key={employee.id} className={styles.directoryRow} data-person={employee.id}>
-								<span className={styles.directoryInitials}>{employee.initials}</span>
-								<span className={styles.directoryName}>{employee.name}</span>
-								<span className={styles.directoryRole}>{employee.role}</span>
-								<span className={styles.directoryDept}>{department?.name ?? "Executive office"}</span>
-								<span className={styles.directoryChevron} aria-hidden="true">
-									›
-								</span>
+							<li key={employee.id}>
+								<button
+									type="button"
+									className={styles.directoryRow}
+									data-person={employee.id}
+									aria-label={`${employee.name}: see assignments`}
+									onClick={() => onAssignments(employee.name)}
+								>
+									<span className={styles.directoryInitials}>{employee.initials}</span>
+									<span className={styles.directoryName}>{employee.name}</span>
+									<span className={styles.directoryRole}>{employee.role}</span>
+									<span className={styles.directoryDept}>{department?.name ?? "Executive office"}</span>
+									<span className={styles.directoryChevron} aria-hidden="true">
+										›
+									</span>
+								</button>
 							</li>
 						);
 					})}

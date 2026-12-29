@@ -1,5 +1,5 @@
 // Things: the register behind the hub — what the company is made of and how much of each there is.
-
+import { useState } from "react";
 import { agentCount, departmentCount, teamCount, workByStatus } from "./derive.ts";
 import styles from "./hub.module.css";
 import { ScreenHead } from "./hub-chrome.tsx";
@@ -11,21 +11,25 @@ export function ThingsScreen({
 	onReset,
 	canReset,
 	resetting,
+	busy,
 }: NavigableProps & {
 	readonly onReset: () => void;
 	readonly canReset: boolean;
 	readonly resetting: boolean;
+	readonly busy: boolean;
 }) {
+	const [confirming, setConfirming] = useState(false);
 	const work = workByStatus(data);
 	const openWork = work.backlog.length + work.proposed.length + work.progress.length + work.review.length;
 	const pendingDecisions = data.decisions.filter((decision) => decision.status === "pending").length;
+	const humans = data.employees.filter((employee) => employee.human === true).length;
 	const tiles = [
 		{
 			id: "organisation",
 			label: "Organisation",
 			count: departmentCount(data),
 			unit: "departments",
-			detail: `${teamCount(data)} teams · ${agentCount(data)} agents · 1 human`,
+			detail: `${teamCount(data)} teams · ${agentCount(data)} agents · ${humans} ${humans === 1 ? "human" : "humans"}`,
 			go: () => onTab("organisation"),
 		},
 		{
@@ -100,10 +104,39 @@ export function ThingsScreen({
 
 			<div className={styles.resetRow}>
 				<span>Demo data. Every name, work item and decision above is fictional.</span>
-				{canReset && (
-					<button type="button" className={styles.chip} onClick={onReset} disabled={resetting}>
+				{canReset && !confirming && (
+					<button
+						type="button"
+						className={styles.chip}
+						onClick={() => setConfirming(true)}
+						disabled={resetting || busy}
+					>
 						{resetting ? "Resetting…" : "Reset demo data"}
 					</button>
+				)}
+				{canReset && confirming && (
+					<span className={styles.resetConfirm}>
+						<span>This restores the seeded demo and discards every decision.</span>
+						<button
+							type="button"
+							className={styles.chip}
+							onClick={() => {
+								setConfirming(false);
+								onReset();
+							}}
+							disabled={resetting || busy}
+						>
+							{resetting ? "Resetting…" : "Confirm reset"}
+						</button>
+						<button
+							type="button"
+							className={styles.chip}
+							onClick={() => setConfirming(false)}
+							disabled={resetting}
+						>
+							Cancel
+						</button>
+					</span>
 				)}
 			</div>
 		</>

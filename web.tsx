@@ -14,7 +14,7 @@ export default defineFacet((_host, self) => {
 	thingPage(self, HubKind, {
 		title: messages.message("kindTitle"),
 		icon: GroupIcon,
-		views: [{ id: HubView, title: messages.message("view"), area: "main", component: HubScreen, read: HUB_READ }],
+		views: [{ id: HubView, title: messages.message("view"), area: "page", component: HubScreen, read: HUB_READ }],
 	});
 	appView(self, {
 		id: HubApp,

@@ -16,20 +16,25 @@ Earendil.
 - **Overview** — a briefing from Sage, the items that need attention, the shape of the work,
   a review queue, recent activity and the agent-activity strip (14 working, 3 review, 4 idle).
 - **Work** — the 16-item board (#113–#128) over Backlog, Proposed, In progress, Review and Done,
-  with type filters, search and an acceptance check behind every card.
+  with type filters, search, and a card that opens to its description and acceptance check.
+  Cards expand in place, so the check is reachable by keyboard and touch as well as hover.
 - **Organisation** — 4 departments, 8 teams, 21 agents and one human:
   - Product — **Council** (Nori, Quill and Vale feed Iris)
   - Engineering — **Maker-checker** (Nova makes, Luma checks, feedback returns)
   - Operations — **Pipeline** (Cloud → Onyx → Echo: stage, check, verify)
   - Growth — **Orchestrator-worker** (Cedar hands work to Finn and Moss)
   - Hover or click a pattern to light its collaborators and write each person's step on their row.
-  - Click a name to open that agent's assignments on the Work board.
-  - Click a department to fold every other team; use **Leads only**, search, or **Directory**.
+  - Click a name (in the chart or the Directory) to open that agent's assignments on the Work board.
+  - Search by person, role, team or department; click a department to fold every other team;
+    use **Leads only**.
 - **Decisions** — a decision register; pending decisions can be approved or declined by someone
-  with Edit, and the write is stored.
-- **Inbox**, **Things** — updates from the team and the register behind the hub, with **Reset demo data**.
+  who is at least an Editor, and the write is stored. Decisions that already have an outcome
+  cannot be decided again.
+- **Inbox**, **Things** — updates from the team and the register behind the hub. An Admin can
+  reset the demo to its seed (with a confirmation) from Things.
 - **Ask Sage** — the pane beside every screen, with the two messages from the demo's
-  #58 approval and completion report.
+  #58 approval and completion report. On narrow screens it is a closed drawer that opens as a
+  dialog and closes on Escape.
 
 | Work | Organisation |
 | --- | --- |
@@ -43,8 +48,9 @@ Earendil.
 
 Everything is fictional demo data: the people, the project (`pi-roam-ing`), the work items, the
 decisions, the times, the `#58` completion report, the model name and the `$152` in the composer.
-The Ask Sage pane shows seeded messages; its composer says so when someone tries to send. Nothing
-is connected to a live session, a model or a repository.
+The Ask Sage pane shows seeded messages; its composer says so when someone tries to send (the
+attach and dictate controls do the same). Nothing is connected to a live session, a model or a
+repository.
 
 ## Install
 
@@ -80,15 +86,19 @@ The plugin is `dean.executive-hub` and has one kind and one app:
 - `data.ts` — the shared types and the demo document; `withDecision` is the one pure edit.
 - `server.ts` — the `thingValue` holding the document, and two methods: `decide` and `reset`.
 - `contract.ts` — the kind and its ticks. `read` is open to viewers; `edit` is for people who are
-  at least Editors and gives `decide` and `reset` as well as `read`.
+  at least Editors and gives `decide`; `manage` is for people who are at least Admins and gives
+  `reset`. All three are for people; no tick gives an agent write access.
 - `hub-view.tsx` — the screen frame, tabs, decisions action and the Ask Sage toggle.
 - `overview.tsx`, `work.tsx`, `organisation.tsx`, `patterns.tsx`, `decisions.tsx`, `inbox.tsx`,
   `things-screen.tsx`, `sage-panel.tsx` — the screens.
 - `hub-app.tsx` — the app component; `home-tile.tsx` — the Home tile.
 - `hub.module.css` — all styling. The hub is dark-only; the demo is designed that way.
 
-The hub is a full-viewport app, so it covers Pi's normal frame while it draws. `useChrome(false)`
-hides Pi's title bar with the app's chrome option; **Back to Things** goes to the hub's Things tab.
+The app calls `useChrome(false)` only once the hub document is ready, so `chrome: "app"` draws it
+full-screen; if the hub is missing or unreadable the app shows a short message with Pi's chrome
+and a link home instead of a blank page. **Back to Things** leaves the hub for the Coding app,
+where the things rail lives. The same screen is also the thing's own view (`area: "page"`), so
+opening **Executive Hub** from Things draws it without Pi's title bar too.
 
 ## Develop
 
@@ -109,8 +119,9 @@ npm run test:page   # the viewer in a real browser: tabs, filters, pattern steps
 - One JSON document is right for a demo; a production org would split people, work and decisions
   into their own kinds with their own permissions.
 - Ask Sage is seeded text, not a live session. Wiring it to a real Pi session is the natural next step.
-- No agent in the demo actually runs; the "employees" are rows in the document. The methods and
-  ticks are the seam where real agents (or tools) would write.
+- No agent in the demo actually runs; the "employees" are rows in the document. The `edit` and
+  `manage` ticks are for people only; a version where agents write back would add an
+  agent-facing tick (or tools) as a separate, explicit grant.
 - The work board shows all 16 items; there is no drag-and-drop, and statuses only change in the
   seed or via a future method.
 - Dark only, and at narrow widths the Ask Sage pane becomes a fixed drawer.

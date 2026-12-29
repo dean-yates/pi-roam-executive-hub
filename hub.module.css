@@ -10,7 +10,6 @@
 	--text: #efede7;
 	--text-dim: #c7cfcc;
 	--muted: #899597;
-	--faint: #667274;
 	--accent: #e07a4e;
 	--accent-2: #f0a377;
 	--green: #7fd1b0;
@@ -19,10 +18,7 @@
 	--sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", "Helvetica Neue", Arial, sans-serif;
 	--mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, monospace;
 
-	position: fixed;
-	inset: 0;
-	z-index: 90;
-	overflow-y: auto;
+	position: relative;
 	display: flex;
 	flex-direction: column;
 	min-height: 100dvh;
@@ -100,7 +96,7 @@
 	gap: 30px;
 	flex: none;
 	height: 52px;
-	padding: 0 26px;
+	padding: 0 56px 0 26px;
 	background: #0e1114;
 	border-bottom: 1px solid #1b2225;
 }
@@ -200,6 +196,7 @@
 .backThings {
 	color: #a9b3b2;
 	font-size: 11.5px;
+	text-decoration: none;
 	white-space: nowrap;
 }
 
@@ -271,6 +268,40 @@
 	font-weight: 600;
 	letter-spacing: -0.025em;
 	line-height: 1.02;
+}
+
+.problem {
+	padding: 48px 40px;
+	max-width: 720px;
+}
+
+.problem p {
+	margin-top: 8px;
+	color: #c9cfcc;
+	font-size: 13px;
+	line-height: 1.55;
+}
+
+.appProblem {
+	display: block;
+	max-width: 620px;
+	margin: 40px;
+	padding: 24px 26px;
+	border: 1px solid #2a3437;
+	border-radius: 8px;
+	background: #14191c;
+	color: #efede7;
+	font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", "Helvetica Neue", Arial, sans-serif;
+	font-size: 13px;
+	line-height: 1.55;
+}
+
+.appProblem p {
+	margin-top: 10px;
+}
+
+.appProblem a {
+	color: #f0a377;
 }
 
 .errorLine {
@@ -451,7 +482,7 @@
 
 .attentionId {
 	flex: none;
-	color: #6e7a7c;
+	color: #8d999b;
 	font-family: var(--mono);
 	font-size: 10.5px;
 	padding-top: 2px;
@@ -626,6 +657,10 @@
 	gap: 4px;
 }
 
+.snapshotCol {
+	min-width: 0;
+}
+
 .snapshotCount {
 	color: #e7e4dd;
 	font-size: 17px;
@@ -713,11 +748,6 @@
 	align-items: center;
 	gap: 6px;
 	flex: none;
-}
-
-.statusLabel {
-	color: #95a1a2;
-	font-size: 10px;
 }
 
 .activityLegend {
@@ -864,7 +894,7 @@
 }
 
 .searchBox input::placeholder {
-	color: #677376;
+	color: #808d8f;
 }
 
 .searchBox:focus-within {
@@ -952,7 +982,7 @@
 
 .boardColCount {
 	margin-left: auto;
-	color: #6f7b7d;
+	color: #8d999b;
 	font-size: 10.5px;
 }
 
@@ -963,19 +993,49 @@
 }
 
 .workCard {
+	display: block;
+	border: 1px solid var(--border);
+	border-radius: 5px;
+	background: #141a1d;
+}
+
+.workCard:hover,
+.workCard:focus-within {
+	border-color: #8a553e;
+}
+
+.workCard[open] {
+	border-color: #46565a;
+}
+
+.workSummary {
 	display: flex;
 	flex-direction: column;
 	min-height: 86px;
 	padding: 12px 12px 10px;
-	border: 1px solid var(--border);
-	border-radius: 5px;
-	background: #141a1d;
-	cursor: default;
+	list-style: none;
+	cursor: pointer;
 }
 
-.workCard:hover,
-.workCard:focus-visible {
-	border-color: #8a553e;
+.workSummary::-webkit-details-marker {
+	display: none;
+}
+
+.workSummary::marker {
+	content: "";
+}
+
+.workDetail {
+	margin: 0 12px;
+	padding: 9px 0 12px;
+	border-top: 1px solid #1e2629;
+	color: #b7c0be;
+	font-size: 11.5px;
+	line-height: 1.5;
+}
+
+.workDetail .workPopLabel {
+	margin-top: 9px;
 }
 
 .workCardTop {
@@ -1005,12 +1065,13 @@
 }
 
 .workId {
-	color: #6f7c7d;
+	color: #8d999b;
 	font-family: var(--mono);
 	font-size: 9.5px;
 }
 
 .workTitle {
+	display: block;
 	margin-bottom: 12px;
 	color: #e9e7e1;
 	font-size: 12.5px;
@@ -1430,7 +1491,7 @@
 
 .orgHint {
 	margin-top: 10px;
-	color: #6d797b;
+	color: #879394;
 	font-size: 11px;
 }
 
@@ -1449,12 +1510,18 @@
 	grid-template-columns: 26px 1.5fr 1.7fr 1fr 18px;
 	align-items: center;
 	gap: 10px;
+	width: 100%;
 	padding: 9px 16px;
 	border-top: 1px solid #1c2426;
 	font-size: 12px;
+	text-align: left;
 }
 
-.directoryRow:first-child {
+.directoryRow:hover {
+	background: rgba(255, 255, 255, 0.025);
+}
+
+.directory > ul > li:first-child .directoryRow {
 	border-top: 0;
 }
 
@@ -1707,6 +1774,32 @@
 	color: #9aa5a5;
 }
 
+.sageSend {
+	display: grid;
+	place-items: center;
+	flex: none;
+	width: 24px;
+	height: 24px;
+	border: 1px solid #3a4a4d;
+	border-radius: 4px;
+	color: #f0a377;
+	font-size: 12px;
+	line-height: 1;
+}
+
+.sageSend:disabled {
+	opacity: 0.35;
+	cursor: default;
+}
+
+.sageScrim {
+	position: fixed;
+	inset: 0;
+	z-index: 55;
+	background: rgba(3, 6, 8, 0.58);
+	cursor: default;
+}
+
 .sageFoot {
 	display: flex;
 	align-items: center;
@@ -1926,7 +2019,7 @@
 
 .inboxTime {
 	margin-left: auto;
-	color: #758183;
+	color: #8d999b;
 	font-family: var(--mono);
 	font-size: 10px;
 }
@@ -1974,6 +2067,11 @@
 	font-size: 9.5px;
 	letter-spacing: 0.08em;
 	text-transform: uppercase;
+}
+
+.thingTileLabel {
+	color: #c6cfcd;
+	font-weight: 600;
 }
 
 .thingTileGo {
@@ -2047,6 +2145,13 @@
 	cursor: default;
 }
 
+.resetConfirm {
+	display: flex;
+	align-items: center;
+	flex-wrap: wrap;
+	gap: 8px;
+}
+
 /* ── narrower viewports ──────────────────────────────────────────────────── */
 
 @media (max-width: 1280px) {
@@ -2099,7 +2204,7 @@
 @media (max-width: 760px) {
 	.topBar {
 		gap: 12px;
-		padding: 0 14px;
+		padding: 0 56px 0 14px;
 	}
 
 	.main {

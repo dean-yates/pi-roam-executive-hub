@@ -1,11 +1,12 @@
-// Inbox: what Sage and the team have sent Tino, newest first. Approvals lead to Decisions.
+// Inbox: what Sage and the team have sent Tino, newest first. A work id opens that item on the
+// board; the header link goes to the decisions.
 import { useMemo } from "react";
 import { byId } from "./derive.ts";
 import styles from "./hub.module.css";
 import { ScreenHead } from "./hub-chrome.tsx";
 import type { NavigableProps } from "./ui-types.ts";
 
-export function InboxScreen({ data, onTab }: NavigableProps) {
+export function InboxScreen({ data, onTab, onWorkId }: NavigableProps & { readonly onWorkId: (id: number) => void }) {
 	const people = useMemo(() => byId(data), [data]);
 	return (
 		<>
@@ -21,6 +22,7 @@ export function InboxScreen({ data, onTab }: NavigableProps) {
 			<ul className={styles.inboxList}>
 				{data.inbox.map((item) => {
 					const from = people.get(item.fromId);
+					const workId = item.workId;
 					return (
 						<li key={item.id} className={styles.inboxRow}>
 							<span className={styles.inboxAvatar}>{from?.initials ?? "?"}</span>
@@ -34,13 +36,14 @@ export function InboxScreen({ data, onTab }: NavigableProps) {
 								</div>
 								<p className={styles.inboxText}>{item.text}</p>
 							</div>
-							{item.workId !== undefined && (
+							{workId !== undefined && (
 								<button
 									type="button"
 									className={styles.inboxWork}
-									onClick={() => (item.kind === "approval" ? onTab("decisions") : onTab("work"))}
+									onClick={() => onWorkId(workId)}
+									aria-label={`Open work item ${workId}`}
 								>
-									#{item.workId} →
+									#{workId} →
 								</button>
 							)}
 						</li>

@@ -9,7 +9,7 @@ import type { WithDecide } from "./ui-types.ts";
 
 const STATUS_LABEL = { pending: "Pending", approved: "Approved", declined: "Declined" } as const;
 
-export function DecisionsScreen({ data, onDecide, pendingDecision, canDecide }: WithDecide) {
+export function DecisionsScreen({ data, onDecide, pendingDecision, canDecide, busy }: WithDecide) {
 	const people = useMemo(() => byId(data), [data]);
 	const ordered = useMemo(() => {
 		const pending = data.decisions.filter((decision) => decision.status === "pending");
@@ -38,6 +38,7 @@ export function DecisionsScreen({ data, onDecide, pendingDecision, canDecide }: 
 						onDecide={onDecide}
 						pendingDecision={pendingDecision}
 						canDecide={canDecide}
+						busy={busy}
 					/>
 				))}
 			</div>
@@ -51,12 +52,14 @@ function DecisionCard({
 	onDecide,
 	pendingDecision,
 	canDecide,
+	busy,
 }: {
 	readonly decision: HubDecision;
 	readonly owner: string;
 	readonly onDecide: WithDecide["onDecide"];
 	readonly pendingDecision: string | null;
 	readonly canDecide: boolean;
+	readonly busy: boolean;
 }) {
 	const statusClass = {
 		pending: styles.decPending,
@@ -81,7 +84,7 @@ function DecisionCard({
 						<button
 							type="button"
 							className={styles.approveBtn}
-							disabled={pendingDecision === decision.id}
+							disabled={busy}
 							onClick={() => void onDecide(decision.id, "approved")}
 						>
 							{pendingDecision === decision.id ? "Saving…" : "Approve"}
@@ -89,7 +92,7 @@ function DecisionCard({
 						<button
 							type="button"
 							className={styles.declineBtn}
-							disabled={pendingDecision === decision.id}
+							disabled={busy}
 							onClick={() => void onDecide(decision.id, "declined")}
 						>
 							Decline

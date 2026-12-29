@@ -1,9 +1,10 @@
 // The hub kind on the server: one JSON document, seeded with the demo organisation. Deciding a
 // pending decision rewrites the document through the kind's own value, so every reader follows.
-import { defineFacet, str } from "@earendil-works/pi-roam/v1";
+// A decision that already has an outcome and an unknown id are refused as invalid arguments.
+import { defineFacet, invalid, str } from "@earendil-works/pi-roam/v1";
 import { thingServer } from "@earendil-works/pi-roam/v1/server";
 import { HubKind } from "./contract.ts";
-import { DEMO_HUB, type HubData, withDecision } from "./data.ts";
+import { DEMO_HUB, type HubData, parseHubData, withDecision } from "./data.ts";
 import { executiveHubPlugin } from "./plugin.ts";
 
 /** The hub's document: the demo until a decision changes it. */
@@ -24,9 +25,22 @@ export default defineFacet((host) => {
 					data.update((current) => {
 						let parsed: HubData;
 						try {
-							parsed = JSON.parse(current) as HubData;
-						} catch {
-							throw new Error("The hub's document is not readable.");
+							parsed = parseHubData(current);
+						} catch (error) {
+							throw invalid("args", "dean.executive-hub: the hub document is not readable", {
+								message: error instanceof Error ? error.message : "The hub's document is not readable.",
+							});
+						}
+						const decision = parsed.decisions.find((item) => item.id === id);
+						if (decision === undefined) {
+							throw invalid("args", `dean.executive-hub: no decision ${id}`, {
+								message: `There is no decision ${id}.`,
+							});
+						}
+						if (decision.status !== "pending") {
+							throw invalid("args", `dean.executive-hub: decision ${id} is already ${decision.status}`, {
+								message: `Decision ${id} is already ${decision.status}.`,
+							});
 						}
 						return JSON.stringify(withDecision(parsed, id, outcome));
 					}, ctx),

@@ -38,13 +38,7 @@ export function SearchIcon() {
 
 export function MountainArt() {
 	return (
-		<svg
-			className="hub-art"
-			viewBox="0 0 1200 260"
-			preserveAspectRatio="xMaxYMid slice"
-			aria-hidden="true"
-			focusable="false"
-		>
+		<svg viewBox="0 0 1200 260" preserveAspectRatio="xMaxYMid slice" aria-hidden="true" focusable="false">
 			<defs>
 				<linearGradient id="hub-sky" x1="0" y1="0" x2="0" y2="1">
 					<stop offset="0" stopColor="#17141a" stopOpacity="0" />
