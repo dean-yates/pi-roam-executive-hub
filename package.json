@@ -1,6 +1,6 @@
 {
 	"name": "pi-roam-executive-hub",
-	"version": "0.2.0",
+	"version": "0.2.1",
 	"description": "Executive Hub: an org chart, work board and accountability layer for a company of Pi agents.",
 	"keywords": [
 		"pi-roam-plugin",

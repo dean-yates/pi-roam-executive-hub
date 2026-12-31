@@ -1,3 +1,13 @@
+## [0.2.1] - 2026-12-31
+
+### Changed
+
+- The hub takes Pi's semantic tokens: Flexoki paper and ink light or dark, following Pi's Light, Dark and
+  System theme and Roam UI's palette. Orange takes the salmon accent's place, and the teal, amber and red
+  statuses map to Pi's positive, warning and negative colours.
+- The Hermes HQ masthead and card titles set in Niphra Serif; running text in Niphra Sans, labels in Niphra Mono.
+- The painted sky is veiled to a watermark on paper, so the controls that sit over it stay readable in light.
+
 ## [0.2.0] - 2026-12-29
 
 ### Added

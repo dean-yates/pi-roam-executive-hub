@@ -217,7 +217,7 @@ function ArrowDefs({ id }: { readonly id: string }) {
 				markerHeight="5.5"
 				orient="auto-start-reverse"
 			>
-				<path d="M0 0 L8 4 L0 8 Z" fill="#8c999b" />
+				<path d="M0 0 L8 4 L0 8 Z" fill="var(--muted)" />
 			</marker>
 		</defs>
 	);
