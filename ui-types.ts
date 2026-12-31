@@ -1,7 +1,7 @@
 // Props the hub's screens share.
 import type { HubData } from "./data.ts";
 
-export type HubTab = "overview" | "work" | "things" | "decisions" | "organisation" | "inbox";
+export type HubTab = "overview" | "work" | "ledger" | "things" | "decisions" | "organisation" | "inbox";
 
 export type DecideFn = (id: string, outcome: "approved" | "declined") => Promise<void> | void;
 

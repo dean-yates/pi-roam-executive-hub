@@ -113,6 +113,38 @@ export interface HubAssistant {
 	readonly note?: string;
 }
 
+/** One routine's line in the cost ledger: what it ran and what it cost in the window. */
+export interface HubLedgerRow {
+	readonly name: string;
+	readonly profile: string;
+	readonly runs: number;
+	readonly tokens: number;
+	readonly ms: number;
+	/** Change against the previous window, e.g. "+12%"; absent or null when unknown. */
+	readonly delta?: string | null;
+}
+
+/** One routine's latest eval result: a contract check passed N of M runs. */
+export interface HubEvalRow {
+	readonly routine: string;
+	readonly passed: number;
+	readonly total: number;
+	readonly checked?: string;
+	readonly prompt?: string;
+}
+
+/** The cost ledger block: routines by spend for one window, plus what is evaluated. */
+export interface HubLedger {
+	/** Plain text window label, e.g. "Last 7 days to 31 Dec 2026, 14:42 UTC". */
+	readonly window: string;
+	readonly tokens: number;
+	readonly runs: number;
+	readonly ms: number;
+	readonly profiles: number;
+	readonly rows: readonly HubLedgerRow[];
+	readonly evals?: readonly HubEvalRow[];
+}
+
 export interface HubData {
 	readonly company: string;
 	readonly release: string;
@@ -121,6 +153,8 @@ export interface HubData {
 	/** The chief of staff's employee id (defaults to the executive office's agent). */
 	readonly chiefId?: string;
 	readonly assistant?: HubAssistant;
+	/** Optional cost ledger; the Ledger screen explains itself when it is absent. */
+	readonly ledger?: HubLedger;
 	readonly briefing: { readonly text: string; readonly linkLabel: string };
 	readonly reviewQueue: string;
 	/** The label above a work card's second paragraph (defaults to "ACCEPTANCE CHECK"). */
@@ -833,6 +867,7 @@ export function parseHubData(raw: string): HubData {
 		throw new Error("The hub's chiefId is not a name.");
 	}
 	if (record.assistant !== undefined) checkAssistant(record.assistant);
+	if (record.ledger !== undefined) checkLedger(record.ledger);
 	if (record.workDetailLabel !== undefined && typeof record.workDetailLabel !== "string") {
 		throw new Error("The hub's workDetailLabel is not readable.");
 	}
@@ -907,6 +942,43 @@ function checkAssistant(value: unknown): void {
 		if (value[key] !== undefined && value[key] !== null && typeof value[key] !== "string") {
 			throw new Error(`The hub's assistant ${key} is not readable.`);
 		}
+	}
+}
+
+/** The optional cost ledger: window, totals and every row must be readable before rendering. */
+function checkLedger(value: unknown): void {
+	if (!isRecord(value)) throw new Error("The hub's ledger is not readable.");
+	if (typeof value.window !== "string") throw new Error("The hub's ledger has no window.");
+	for (const key of ["tokens", "runs", "ms", "profiles"]) {
+		const count = value[key];
+		if (typeof count !== "number" || !Number.isFinite(count) || count < 0) {
+			throw new Error(`The hub's ledger ${key} is not a count.`);
+		}
+	}
+	if (!Array.isArray(value.rows)) throw new Error("The hub's ledger has no rows.");
+	checkCollection(
+		"ledger row",
+		value.rows,
+		(item) =>
+			hasStrings(item, ["name", "profile"]) &&
+			["runs", "tokens", "ms"].every((key) => {
+				const count = item[key];
+				return typeof count === "number" && Number.isFinite(count) && count >= 0;
+			}) &&
+			(item.delta === undefined || item.delta === null || typeof item.delta === "string"),
+	);
+	if (value.evals !== undefined) {
+		if (!Array.isArray(value.evals)) throw new Error("The hub's ledger evals are not readable.");
+		checkCollection(
+			"ledger eval",
+			value.evals,
+			(item) =>
+				hasStrings(item, ["routine"]) &&
+				typeof item.passed === "number" &&
+				typeof item.total === "number" &&
+				(item.checked === undefined || typeof item.checked === "string") &&
+				(item.prompt === undefined || typeof item.prompt === "string"),
+		);
 	}
 }
 

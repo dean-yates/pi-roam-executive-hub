@@ -11,6 +11,7 @@ import { identityOf } from "./derive.ts";
 import styles from "./hub.module.css";
 import { TopBar } from "./hub-chrome.tsx";
 import { InboxScreen } from "./inbox.tsx";
+import { LedgerScreen } from "./ledger.tsx";
 import { OrganisationScreen } from "./organisation.tsx";
 import { OverviewScreen } from "./overview.tsx";
 import { SagePanel } from "./sage-panel.tsx";
@@ -201,6 +202,7 @@ function HubLoaded({ held, data }: { readonly held: HubHeld; readonly data: HubD
 					)}
 					{tab === "overview" && <OverviewScreen data={data} onTab={goTab} onWorkId={openWorkId} />}
 					{tab === "work" && <WorkScreen key={workQuery} data={data} onTab={goTab} initialQuery={workQuery} />}
+					{tab === "ledger" && <LedgerScreen data={data} />}
 					{tab === "things" && (
 						<ThingsScreen
 							data={data}

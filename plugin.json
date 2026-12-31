@@ -1,7 +1,7 @@
 {
 	"$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
 	"name": "dean.executive-hub",
-	"version": "0.2.1",
+	"version": "0.3.0",
 	"title": "Executive Hub",
 	"description": "Executive Hub: an org chart, work board and accountability layer for a company of Pi agents."
 }

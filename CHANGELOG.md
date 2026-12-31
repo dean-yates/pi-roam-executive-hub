@@ -1,3 +1,18 @@
+## [0.3.0] - 2026-12-31
+
+### Added
+
+- **Ledger:** a new screen that reads an optional `ledger` block from the hub document — the window,
+  totals (tokens, runtime, runs, profiles), one row per routine sorted by tokens with a share bar,
+  average per run and change on the prior 7 days, then the latest contract-eval result per routine
+  (`passed/total`, date, prompt). A document without the block says so instead of showing zeros.
+  `parseHubData` validates the block when present, so a bad ledger is refused on publish like any
+  other part of the document.
+- The Ledger tab in the top bar, and a phone layout that drops the slower columns (profile, time,
+  average, prior) and keeps rank, routine, runs and tokens.
+- Tests: ledger shape parsing (optional block, bad count, bad row) and the Ledger screen in the
+  browser tour (empty state before publish, rows and eval line after).
+
 ## [0.2.1] - 2026-12-31
 
 ### Changed

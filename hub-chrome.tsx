@@ -7,6 +7,7 @@ import type { HubTab } from "./ui-types.ts";
 const TABS: readonly { readonly id: HubTab; readonly label: string }[] = [
 	{ id: "overview", label: "Overview" },
 	{ id: "work", label: "Work" },
+	{ id: "ledger", label: "Ledger" },
 	{ id: "things", label: "Things" },
 	{ id: "decisions", label: "Decisions" },
 	{ id: "organisation", label: "Organisation" },

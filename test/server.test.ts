@@ -180,4 +180,24 @@ it("reads a stored document only when its shape is right", () => {
 	assert.throws(() => parseHubData(JSON.stringify(brokenBlock)), /message entry that is not readable/);
 	const brokenPattern = { ...DEMO_HUB, departments: [{ ...DEMO_HUB.departments[0], patternKind: "pair" }] };
 	assert.throws(() => parseHubData(JSON.stringify(brokenPattern)), /department entry that is not readable/);
+	const ledger = {
+		window: "Last 7 days to 31 Dec 2026, 14:42 UTC",
+		tokens: 321000000,
+		runs: 413,
+		ms: 61920000,
+		profiles: 9,
+		rows: [
+			{ name: "RTN Mail Lane brief", profile: "default", runs: 66, tokens: 76400000, ms: 32040000, delta: "+538%" },
+		],
+		evals: [{ routine: "mail-lane", passed: 36, total: 36, checked: "2026-12-31", prompt: "760807541970" }],
+	};
+	assert.equal(
+		parseHubData(JSON.stringify({ ...DEMO_HUB, ledger })).ledger?.rows.length,
+		1,
+		"a ledger is optional and parsed",
+	);
+	const badLedger = { ...DEMO_HUB, ledger: { ...ledger, tokens: "many" } };
+	assert.throws(() => parseHubData(JSON.stringify(badLedger)), /ledger tokens is not a count/);
+	const badRow = { ...DEMO_HUB, ledger: { ...ledger, rows: [{ ...ledger.rows[0], name: undefined }] } };
+	assert.throws(() => parseHubData(JSON.stringify(badRow)), /ledger row entry that is not readable/);
 });

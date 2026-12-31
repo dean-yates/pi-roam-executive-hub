@@ -13,6 +13,10 @@ Earendil.
 
 ## What is in it
 
+- **Ledger** — the cost of the routines: tokens, runtime and runs for the last seven days, one row
+  per routine with its share bar, average per run and change on the prior week, then the latest
+  contract-eval result for each evaluated routine. The block is optional in a hub document — a
+  document without one says so instead of showing zeros.
 - **Overview** — a briefing from Sage, the items that need attention, the shape of the work,
   a review queue, recent activity and the agent-activity strip (14 working, 3 review, 4 idle).
 - **Work** — the 16-item board (#113–#128) over Backlog, Proposed, In progress, Review and Done,
@@ -39,6 +43,10 @@ Earendil.
 | Work | Organisation |
 | --- | --- |
 | ![Work board](docs/work.png) | ![Organisation chart](docs/organisation.png) |
+
+| Ledger |
+| --- |
+| ![Ledger](docs/ledger.png) |
 
 | Pattern highlight | Directory |
 | --- | --- |
@@ -92,7 +100,7 @@ The plugin is `dean.executive-hub` and has one kind and one app:
   at least Editors and gives `decide`; `manage` is for people who are at least Admins and gives
   `reset` and `publish`. All three are for people; no tick gives an agent write access.
 - `hub-view.tsx` — the screen frame, tabs, decisions action and the Ask Sage toggle.
-- `overview.tsx`, `work.tsx`, `organisation.tsx`, `patterns.tsx`, `decisions.tsx`, `inbox.tsx`,
+- `overview.tsx`, `work.tsx`, `ledger.tsx`, `organisation.tsx`, `patterns.tsx`, `decisions.tsx`, `inbox.tsx`,
   `things-screen.tsx`, `sage-panel.tsx` — the screens.
 - `hub-app.tsx` — the app component; `home-tile.tsx` — the Home tile.
 - `hub.module.css` — all styling. The hub is dark-only; the demo is designed that way.
@@ -122,6 +130,10 @@ The document can name its own company and people instead of the demo's:
   `spend` (or `null`), and `note` for the Ask pane. Missing fields fall back to the demo's Sage.
 - `workDetailLabel` — the heading above a work card's second paragraph (default "ACCEPTANCE
   CHECK"); for example "WHERE IT STANDS".
+- `ledger` — optional cost ledger: `window` (plain text), `tokens`, `runs`, `ms`, `profiles`,
+  `rows` (`name`, `profile`, `runs`, `tokens`, `ms`, extra `delta` such as "+12%") and `evals`
+  (`routine`, `passed`, `total`, optional `checked` and `prompt`). The Ledger tab reads only this
+  block; it is what the Hermes HQ producer writes from the Hermes usage ledger.
 - Work items may have a `task` type (in addition to `feature`, `bug`, `fix`) and a **string** id, so
   another system's task ids can be carried as they are. Filter buttons appear only for the types
   the board actually holds.

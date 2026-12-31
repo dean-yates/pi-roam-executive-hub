@@ -18,6 +18,13 @@ it("tours the hub as an admin: board, org chart, search, decisions and reset", a
 	await page.screen.findByText("Briefing from Sage");
 	assert.equal(document.querySelectorAll("[data-executive-hub] [data-work-id]").length, 3, "three need attention");
 
+	// Ledger: the demo has no ledger block, so the screen says so.
+	await page.user.click(page.screen.getByRole("button", { name: "Ledger" }));
+	await page.screen.findByRole("heading", { name: "Ledger" });
+	await page.screen.findByText(/no cost ledger yet/);
+	await page.user.click(page.screen.getByRole("button", { name: "Overview" }));
+	await page.screen.findByRole("heading", { name: "pi-roam-ing" });
+
 	// Work: the board shows all sixteen items, five columns and the filters.
 	await page.user.click(page.screen.getByRole("button", { name: "Work" }));
 	await page.screen.findByRole("heading", { name: "Work" });
@@ -111,12 +118,39 @@ it("tours the hub as an admin: board, org chart, search, decisions and reset", a
 	await page.user.click(page.screen.getByText("Hub document"));
 	const draft = page.screen.getByLabelText("Hub document JSON") as HTMLTextAreaElement;
 	const setter = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")?.set;
-	setter?.call(draft, JSON.stringify({ ...DEMO_HUB, company: "Hermes HQ" }));
+	const ledger = {
+		window: "Last 7 days to 31 Dec 2026, 14:42 UTC",
+		tokens: 321000000,
+		runs: 413,
+		ms: 61920000,
+		profiles: 9,
+		rows: [
+			{ name: "RTN Mail Lane brief", profile: "default", runs: 66, tokens: 76400000, ms: 32040000, delta: "+538%" },
+			{
+				name: "RTN: daily-ppc-health-check",
+				profile: "rtn",
+				runs: 5,
+				tokens: 75100000,
+				ms: 5160000,
+				delta: "+12063%",
+			},
+		],
+		evals: [{ routine: "mail-lane", passed: 36, total: 36, checked: "2026-12-31", prompt: "760807541970" }],
+	};
+	setter?.call(draft, JSON.stringify({ ...DEMO_HUB, company: "Hermes HQ", ledger }));
 	draft.dispatchEvent(new Event("input", { bubbles: true }));
 	await page.user.click(page.screen.getByRole("button", { name: "Publish document" }));
 	await page.screen.findByText("Published. Every screen now shows this document.");
 	await page.user.click(page.screen.getByRole("button", { name: "Overview" }));
 	await page.screen.findByRole("heading", { name: "Hermes HQ" });
+
+	// Ledger: the published document's ledger renders its totals, rows and eval line.
+	await page.user.click(page.screen.getByRole("button", { name: "Ledger" }));
+	await page.screen.findByRole("heading", { name: "Ledger" });
+	assert.equal(document.querySelectorAll("[data-executive-hub] [data-ledger-row]").length, 2, "two ledger rows");
+	await page.screen.findByText("76.4M");
+	await page.screen.findByText("36/36");
+	assert.match(document.body.textContent ?? "", /321\.0M/, "the ledger totals line");
 });
 
 it("keeps Ask Sage closed on a phone until asked, as a dialog that Escape closes", async () => {
